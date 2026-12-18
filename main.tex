@@ -12,15 +12,10 @@
 \WIItrue
 %\WZIMtrue
 
-\title{Stworzenie klasy \LaTeX-owej\\do użytku przy pisaniu\\pracy dyplomowej w~SGGW}
+\title{Aplikacja desktopowa do zarządzania grafikiem pracowników w przychodni medycznej}
 \Etitle{Creation of the \LaTeX\ Class to Use When Writing a Thesis\\at the Warsaw University of Life Sciences -- SGGW}
-\author{Łukasz Adamczyk}
-\date{2017% Przypis usunąć odtąd
-\footnote{Ten dokument skompilowano \today{} z klasą {\tt SGGW-thesis} w wersji \SGGWthesisVersion. Różni się ona od opisanej tutaj, lecz różnice w~korzystaniu z~niej są małe -- proszę przeczytać plik {\tt readme}.\\
-\indent Aktualną wersję klasy można pobrać z~repozytorium~\cite{klasa-github} (rekomendowane) lub ze strony~\cite{www-LC-klasaLaTeX}.\\
-\indent Ta wersja pracy zawiera użyteczny \hyperref[sec:dod:dodatek]{Dodatek~}\ref{sec:dod:dodatek}. Zawiera także przypisy, w~których wyjaśniono różnice między wersją pierwotną z~2017 roku przygotowaną dla WZIM, a~obecną dla WII.\\
-\indent {\bf W~Państwa pracach należy usunąć cały ten przypis.}}% Przypis usunąć dotąd
-}
+\author{Imię i nazwisko}
+\date{2027}
 \album{154833}
 \thesis{Praca dyplomowa na kierunku:}
 \course{Informatyka}
@@ -81,21 +76,61 @@ main parts. The first one describes the most important aspects of the implementa
 
 \section{Motywacja}
 \label{sec:motywacja}
-
-\footnote{Pierwotna wersja klasy oraz ten dokument były przygotowane dla Wydziału Zastosowań Informatyki i~Matematyki -- WZIM. Obecnie klasa wspiera Wydział Informatyki i~Inżynierii -- WII, oraz umożliwia dość łatwe dodanie innych Wydziałów.}%
-Pisanie pracy dyplomowej oprócz oczywistego aspektu przekazywania informacji wiąże się także z odpowiednim sformatowaniem tekstu według zasad narzuconych przez uczelnię\footnote{W~pierwotnej wersji klasy było to Zarządzenie nr~34 Rektora SGGW~\cite{wymagania}. Obecnie klasa wspiera wymagania zgodne z~Zarządzeniem nr 100 Rektora SGGW~\cite{wymagania-100}.}. Jednym z narzędzi ułatwiających formatowanie jest \LaTeX, system składania dokumentów opierający się na paradygmacie WYSIWYM (ang.\ {\em What You See Is What You Mean}) co oznacza, że pisząc tekst określamy rolę dla każdego fragmentu danych, a~\LaTeX\ zajmuje się odpowiednią prezentacją. W przypadku Szkoły Głównej Gospodarstwa Wiejskiego w~Warszawie oczekiwania pod względem formatowania dokumentu silnie odbiegają od standardowych rozwiązań zaimplementowanych w~\LaTeX-u\footnote{W wersji pracy z~2017 roku potraktowano słowo \LaTeX{} jak skrótowiec i~zastosowano pisownię: w~\LaTeX-u, \LaTeX-a. Obecnie przyjęto by, że \LaTeX{} jest nazwą zasymilowaną w~języku polskim, i~zastosowano by pisownię: w~\LaTeX{}u, \LaTeX{}a. Tu pozostawiono oryginalną wersję z~roku 2017.}, dlatego postanowiłem stworzyć klasę {\tt SGGW-thesis}, która pomaga w~stworzeniu pracy dyplomowej spełniającej oczekiwania Uczelni\footnote{W pierwotnej wersji pracy nie było tego rozdziału, zaś rozdział~\ref{sec:cel-zakres} miał numer~\ref{sec:motywacja}. Był to błąd, gdyż nie powinien mieć miejsca podział rozdziału na jeden podrozdział.}\footnote{Tu użyto komendy {\tt \textbackslash{}hypersetup}, m.\ in. dla zdefiniowania kolorów aktywnych tekstów, użytecznego szczególnie w~Dodatku~\ref{sec:dod:dodatek}. W~Państwa pracach nie trzeba używać tej komendy.}.
-
+Inspiracją do podjęcia tematu były praktyczne obserwacje organizacji pracy w mniejszym zespole, w którym harmongoram rozpisywany był ręcznie lub przy użyciu arkusza kalkulacyjnego. Takie rozwiązania zwiększają ryzyko wystąpienia błędu i znacznie wydłużają ten proces. Moja praca jest odpowiedzią na zauważony problem w szczególności w przypadku mniejszych placówek, w których nie zawsze obecna jest więcej niż jedna osoba w danej roli, a równocześnie inwestowanie w implementację większego systemu byłoby przerostem formy nad treścią.
 
 \section{Cel i zakres pracy}
 \label{sec:cel-zakres}
-Praca ma na celu zaimplementowanie klasy \LaTeX-owej, której użycie znacznie ułatwia formatowanie pracy dyplomowej pisanej w~Szkole Głównej Gospodarstwa Wiejskiego. Wynikową
-klasę cechować będzie zwięzłość oraz czytelność. Cechy te powinny ułatwić zmianę implementacji w przypadku modyfikacji wymagań stawianych przez uczelnię. Treść pracy zawierać
-będzie opis najważniejszych fragmentów implementacji oraz przewodnik użycia klasy przy pisaniu prac dyplomowych. Ponadto ta praca inżynierska zostanie napisana przy użyciu
-opisywanej klasy i stanowić będzie swoistą wizytówkę jej działania.
+Celem pracy jest zaprojektowanie i implementacja jednoosobowej aplikacji desktopowej StaffCalendar w architekturze klient-serwer wspierającej bieżące zarządzanie grafikami pracowników różnych roli przychodni medycznej. System ma na celu usprawnienie organizacji harmonogramu pracy, ograniczenie błędów wynikających z ręcznego układania dyżurów i zapewnienie spójnego przechowywania danych przy wyraźnym oddzieleniu warstwy prezentacji od logiki biznesowej programu.
 
+\chapter{Analiza wymagań i projekt systemu}
 
-\chapter{Implementacja}
-\label{sec:implementacja}
+\section{Specyfikacja placówki i założenia systemu}
+Przychodnia medyczna podlega wymogom prawa dotyczącym jej funkcjonowania. Te najistotniejsze dla działania aplikacji to:
+\begin{itemize}
+  \item ,,świadczeniodawca zapewnia dostępność do świadczeń lekarza podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 1]{rozporzadzenie_poz},
+  \item ,,świadczeniodawca zapewnia dostępność do świadczeń pielęgniarki podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 2]{rozporzadzenie_poz}.
+\end{itemize}
+Oznacza to, że wypełnienie grafiku dla personelu lekarskiego oraz pielęgniarskiego jest kluczowe. W ramach programu założono również, że w godzinach otwarcia placówki konieczna jest obecność pracownika rejestracji.
+
+\section{Wymagania funkcjonalne i niefunkcjonalne}
+\subsection{Wymagania funkcjonalne}
+Do wymagań funkcjonalnych należą:
+\begin{itemize}
+\item dodawanie i edytowanie pracowników z przypisaniem roli (personel lekarski, pielęgniarski albo rejestracji);
+\item dodawanie, edytowanie i usuwanie dyżurów pracy konkretnych pracowników w konkretne dni;
+\item możliwość zbiorczego dodania dyżuru pracownika w różne dni danego miesiąca;
+\item miesięczny widok wypełnienia kalendarza z wizualnym zaznaczeniem wypełnienia poszczególnych dni;
+\item prezentacja miesięcznych statystyk - stopnia wypełnienia całego grafiku dla danej roli oraz liczby przepracowanych godzin przez poszczególnych pracowników;
+\item możliwość zmiany miesięcy i przeglądania historii grafików razem ze statystykami;
+\item możliwość zmiany roli, dla której jest dany kalendarz.
+\end{itemize}
+
+\subsection{Wymagania niefunkcjonalne}
+Wymagania niefunkcjonalne złożone są z:
+\begin{itemize}
+\item działania aplikacji w systemie operacyjnym Windows,
+\item działania aplikacji w formie jednostanowiskowej dostosowanej do obsługi przez jedną osobę zajmującą się układaniem grafików,
+\item rozdzielenia warstwy prezentacji od logiki biznesowej i dostępu do danych przez architekturę klient-serwer,
+\item trwałego przechowywania danych w relacyjnej bazie danych z zachowaniem ich spójności i walidacji danych wejściowych,
+\item czytelnego i intuicyjnego interfejsu dla użytkownika,
+\item zapewnienia niezawodnści kluczowej logiki biznesowej.
+\end{itemize}
+
+\section{Projekt bazy danych i modelu domenowego}
+StaffCalendar przechowuje dane w bazie danych SQLite. Operacje wykonywane są za pomocą frameworka typu mapowania obiektowo-relacyjnego (ORM) Entity Framework Core, który korzysta z zasady Code First pozwalając na definiowanie odpowiedniej struktury tabel bezpośrednio w kodzie programu.\\
+
+Strukturę relacyjnej bazy danych przedstawiono na rysunku:
+
+Tabela WorkSlots zawiera dyżury pracowników przychodni. Jej kluczem głównym jest Id będące automatycznie zwiększanym polem identyfikujacym dany dyżur. Składa się również z Date przechowującego datę, StartHour oraz EndHour odpowiadające za godziny początku i końca dyżuru zapisane w uniwersalnym czasie koordynowanym, a także EmployeeId zawierające Id pracownika powiązanego z danym dyżurem, które łączy tabelę WorkSlots z tabelą Employees.\\
+
+Tabela Employees przechowuje dane pracowników przychodni medycznej. Składa się z czterech pól. Kluczem głównym jest Id pełniące rolę automatycznie zwiększanego identyfikatora pracownika.
+
+%wykres i klasy w C# (np. połączenie jeden do wielu)
+
+\chapter{Aplikacja serwerowa}
+\label{sec:aplikacja-serwerowa}
+
+\section{Wykorzystane technologie}
 W tym rozdziale przedstawiono techniczne aspekty implementacji. Większość wiedzy na temat implementacji własnej klasy \LaTeX-owej zaczerpnięto z~wzorca~\cite{latexclass}\footnote{O~bibliografii napisano w~przypisie~\ref{not:bibTeX}, str.~\pageref{not:bibTeX}.}. Opisywana
 klasa została oparta na standardowej klasie \LaTeX-owej \verb|report|, z której dziedziczy zachowania nie określone w kodzie źródłowym klasy. Główne elementy implementacji,
 pozwalającej na odpowiednie formatowanie dokumentu, to:
@@ -174,7 +209,7 @@ z następujących pakietów:
 \end{enumerate}
 
 
-\chapter{Użycie}
+\chapter{Aplikacja kliencka}
 Ten rozdział może być traktowany jako swoista instrukcja dla studentów SGGW, którzy chcą wykorzystać opisywaną klasę przy pisaniu pracy dyplomowej. Wymagana będzie wiedza o
 tworzeniu dokumentów w \LaTeX-u, polecanym źródłem zdobycia takiej wiedzy jest~\cite{latexcompanion}\footnote{Bardzo dobre, a~łatwiej dostępne źródła, to książka elektroniczna~\cite{notsoshort} oraz jej tłumaczenie na język polski~\cite{notsoshortPL}.}. Pierwszy podrozdział opisuje jak zainstalować klasę w systemie
 operacyjnym Windows, a dokładniej w dystrybucji MiK\TeX. Drugi podrozdział przedstawia  potrzebne deklaracje, wykorzystywane w dokumencie, natomiast trzeci podrozdział
@@ -272,8 +307,13 @@ postulujących klauzulę tajności należy posłużyć się wywołaniem z~opcjon
 Warto wspomnieć, że podczas pisania pracy do rozpoczynania rozdziałów należy użyć komendy \verb|\chapter|, a podrozdziałów \verb|\section|, ze względu na dziedziczenie tej
 funkcjonalności z~klasy \verb|report|\footnote{\label{not:subsubsection}Z~tego powodu rekomenduje się używanie podrozdziałów do poziomu {\tt \textbackslash{}subsection}, a~unikanie poziomu {\tt \textbackslash{}subsubsection}, ze względu na czytelność treści, gdyż ten poziom byłby już czwartym poziomem w~hierarchii rozdziałów. Zamiast tego dobrze jest stosować {\tt \textbackslash{}subsubsection*} lub {\tt \textbackslash{}paragraph} i~ewentualnie {\tt \textbackslash{}subparagraph}, które są podrozdziałami kolejnych poziomów, lecz nie numerowanymi i~nie umieszczanymi w~spisie treści.}.
 
+\chapter{Weryfikacja i testy systemu}
+
 
 \chapter{Podsumowanie i wnioski}
+\section{Ocena realizacji celu pracy}
+
+\section{Możliwości dalszego rozwoju}
 Zgodnie z założeniami stworzono klasę ułatwiającą tworzenie dokumentów spełniających wymagania przedstawione w~\cite{wymagania}\footnote{Obecna wersja spełnia wymagania opisane w~\cite{wymagania-100}.}. Ostateczna implementacja zawiera niecałe trzysta linii kodu źródłowego\footnote{Obecna wersja ma znacznie więcej linii kodu.}, co świadczy o zwięzłości klasy. Zastosowanie komentarzy znacznie poprawia czytelność. Z~perspektywy piszącego, odpowiednio użyta klasa zapewnia, że tekst spełnia wymagania uczelni stawiane pracy dyplomowej.\footnote{\label{not:bibTeX}W~pierwotnej wersji tej pracy użyto środowiska literatury {\tt thebibliography}. Obecnie zdecydowanie nie rekomenduje się takiego sposobu tworzenia bibliografii. Natomiast, bardzo zalecane jest użycie programu Bib\TeX{} i~stylu bibliograficznego {\tt SGGW-thesis.bst}. Ułatwia to tworzenie literatury. Zostało to opisane w~Dodatku~\ref{sec:dod:dodatek}, rozdział~\ref{sec:dod:bibliografia}. Można skorzystać z~przykładów różnych pozycji literatury z~pliku {\tt SGGW-thesis.bib}.}
 
 

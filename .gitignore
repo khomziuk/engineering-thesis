@@ -6,3 +6,8 @@ Project.prj
 *.out
 *.synctex
 *.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
