@@ -117,15 +117,23 @@ Wymagania niefunkcjonalne złożone są z:
 \end{itemize}
 
 \section{Projekt bazy danych i modelu domenowego}
-StaffCalendar przechowuje dane w bazie danych SQLite. Operacje wykonywane są za pomocą frameworka typu mapowania obiektowo-relacyjnego (ORM) Entity Framework Core, który korzysta z zasady Code First pozwalając na definiowanie odpowiedniej struktury tabel bezpośrednio w kodzie programu.\\
+Aplikacja \textit{StaffCalendar} przechowuje dane w lokalnej bazie danych SQLite. Operacje wykonywane są z wykorzystaniem frameworka mapowania obiektowo-relacyjnego (ORM) Entity Framework Core w podejściu Code First pozwalającego na definiowanie odpowiedniej struktury tabel bezpośrednio w kodzie programu. Strukturę relacyjnej bazy danych przedstawiono na rysunku~\ref{fig:erd}.
 
-Strukturę relacyjnej bazy danych przedstawiono na rysunku:
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{images/erd.pdf}
+  \caption{Diagram związków encji bazy danych aplikacji \textit{StaffCalendar}}
+  \label{fig:erd}
+\end{figure}
 
-Tabela WorkSlots zawiera dyżury pracowników przychodni. Jej kluczem głównym jest Id będące automatycznie zwiększanym polem identyfikujacym dany dyżur. Składa się również z Date przechowującego datę, StartHour oraz EndHour odpowiadające za godziny początku i końca dyżuru zapisane w uniwersalnym czasie koordynowanym, a także EmployeeId zawierające Id pracownika powiązanego z danym dyżurem, które łączy tabelę WorkSlots z tabelą Employees.\\
+Tabela \texttt{WorkSlots} przechowuje dyżury pracowników przychodni. Jej kluczem głównym jest \texttt{Id} pełniące rolę automatycznie inkrementowanego identyfikatora dyżuru. Tabela zawiera również \texttt{Date} przechowujące datę dyżuru, \texttt{StartHour} oraz \texttt{EndHour} odpowiadające za godziny początku i końca dyżuru zapisane w uniwersalnym czasie koordynowanym, a także klucz obcy \texttt{EmployeeId}, który wiąże dyżur z konkretnym rekordem w tabeli \texttt{Employees}. Dodatkowo na kolumnach \texttt{Date} oraz \texttt{EmployeeId} dodano indeksy przyspieszające filtrowanie grafiku.
 
-Tabela Employees przechowuje dane pracowników przychodni medycznej. Składa się z czterech pól. Kluczem głównym jest Id pełniące rolę automatycznie zwiększanego identyfikatora pracownika.
+Tabela \texttt{Employees} przechowuje dane pracowników przychodni medycznej i składa się z czterech pól. Kluczem głównym jest automatycznie inkrementowany identyfikator pracownika \texttt{Id}. Oprócz tego zawiera pole \texttt{Name} rejestrujące imię, imię i nazwisko bądź pseudonim pracownika. Do przechowywania konkretnej roli personelu służy kolumna \texttt{Role}, w której zapisywana jest liczba całkowita odpowiadająca typowi wyliczeniowemu w kodzie aplikacji. Kolumna \texttt{Color} przechowuje w formacie tekstowym wybrany kolor dla danego pracownika umożliwiający jego wizualne identyfikowanie w kliencie aplikacji.
+
+Ze względu na specyfikę systemu SQLite, który nie posiada dedykowanego typu danych daty i czasu, kolumny \texttt{Date}, \texttt{StartHour} oraz \texttt{EndHour} mapowane są przez Entity Framework Core na typ tekstowy w formacie ISO-8601, co pozwala na zachowanie poprawności ich sortowania oraz porównywania bezpośrednio po stronie bazy danych.
 
 %wykres i klasy w C# (np. połączenie jeden do wielu)
+%przy opisywaniu dodawania pracownika w wpf wspomnieć o ograniczeniach i zaletach tego, że nie ma identyfikowania pracownika po imieniu czy kolorze - mogą być powtórki. zaleta, że mniej skomplikowane. wada, że może być mniej czytelne przy większym zespole.
 
 \chapter{Aplikacja serwerowa}
 \label{sec:aplikacja-serwerowa}
