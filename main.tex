@@ -1,5 +1,9 @@
 \documentclass{SGGW-thesis}
 
+%diagram arhcitektury mvvm
+%przypadki użycia
+%diagram sekwencji
+
 % pominąć, to dla WinEdt
 % !BIB cmd = cmd.exe /c b.bat
 
@@ -116,7 +120,13 @@ Wymagania niefunkcjonalne złożone są z:
 \item zapewnienia niezawodnści kluczowej logiki biznesowej.
 \end{itemize}
 
-\section{Projekt bazy danych i modelu domenowego}
+\section{Przypadki użycia systemu}
+%diagram use case
+
+\section{Architektura systemu}
+%Porównanie monolit vs klient-serwer vs mikroserwisy (rozproszone systemy o wysokim ruchu, ale dla małej przychodni kompolikuje wdrożenie i jest to zbędne)
+
+\section{Projekt bazy danych}
 Aplikacja \textit{StaffCalendar} przechowuje dane w lokalnej bazie danych SQLite. Operacje wykonywane są z wykorzystaniem frameworka mapowania obiektowo-relacyjnego (ORM) Entity Framework Core w podejściu Code First pozwalającego na definiowanie odpowiedniej struktury tabel bezpośrednio w kodzie programu. Strukturę relacyjnej bazy danych przedstawiono na rysunku~\ref{fig:erd}.
 
 \begin{figure}[htbp]
@@ -130,13 +140,49 @@ Tabela \texttt{WorkSlots} przechowuje dyżury pracowników przychodni. Jej klucz
 
 Tabela \texttt{Employees} przechowuje dane pracowników przychodni medycznej i składa się z czterech pól. Kluczem głównym jest automatycznie inkrementowany identyfikator pracownika \texttt{Id}. Oprócz tego zawiera pole \texttt{Name} rejestrujące imię, imię i nazwisko bądź pseudonim pracownika. Do przechowywania konkretnej roli personelu służy kolumna \texttt{Role}, w której zapisywana jest liczba całkowita odpowiadająca typowi wyliczeniowemu w kodzie aplikacji. Kolumna \texttt{Color} przechowuje w formacie tekstowym wybrany kolor dla danego pracownika umożliwiający jego wizualne identyfikowanie w kliencie aplikacji.
 
-Ze względu na specyfikę systemu SQLite, który nie posiada dedykowanego typu danych daty i czasu, kolumny \texttt{Date}, \texttt{StartHour} oraz \texttt{EndHour} mapowane są przez Entity Framework Core na typ tekstowy w formacie ISO-8601, co pozwala na zachowanie poprawności ich sortowania oraz porównywania bezpośrednio po stronie bazy danych.
+Ze względu na specyfikę systemu SQLite, który nie posiada dedykowanego typu danych daty i czasu~\cite{sqlite-datefunc}, kolumny \texttt{Date}, \texttt{StartHour} oraz \texttt{EndHour} mapowane są przez Entity Framework Core na typ tekstowy w formacie ISO-8601, co pozwala na zachowanie poprawności ich sortowania oraz porównywania bezpośrednio po stronie bazy danych.
 
+Między tabelami \texttt{Employees} oraz \texttt{WorkSlots} zdefiniowano relację jeden do wielu, ponieważ jeden pracownik może mieć wiele dyżurów, natomiast każdy dyżur przypisany jest wyłącznie jednemu pracownikowi. W bazie danych celowo zablokowano możliwość usunięcia pracownika w przypadku wystąpienia powiązanych z nim dyżurów przez zastosowanie reguły \texttt{RESTRICT}, aby zadbać o spójność historycznych danych.
+
+Zarządzanie strukturą bazy danych i jej wersjonowanie oparto na mechanizmie migracji z Entity Framework Core. Przy każdym uruchomieniu aplikacji serwerowej aplikacja weryfikuje stan lokalnego pliku bazy SQLite i nakłada brakujące migracje, co eliminuje konieczność ręcznej inicjalizacji zaktualizowanego schematu, a także upraszcza wdrożenie systemu.
 %wykres i klasy w C# (np. połączenie jeden do wielu)
 %przy opisywaniu dodawania pracownika w wpf wspomnieć o ograniczeniach i zaletach tego, że nie ma identyfikowania pracownika po imieniu czy kolorze - mogą być powtórki. zaleta, że mniej skomplikowane. wada, że może być mniej czytelne przy większym zespole.
 
 \chapter{Aplikacja serwerowa}
 \label{sec:aplikacja-serwerowa}
+
+\section{Struktura projektu i konfiguracja uruchomieniowa}
+Aplikacja serwerowa \textit{StaffCalendar.Api} została podzielona według odpowiedzialności - zgodnie z dobrą praktyką Separation of Concerns.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Struktura katalogów i~podział odpowiedzialności w~projekcie \texttt{StaffCalendar.Api}}
+  \label{tab:api-structure}
+  \begin{tabular}{l p{0.68\textwidth}}
+    \toprule
+    Katalog & Rola w~aplikacji serwerowej \\
+    \midrule
+    \texttt{Controllers} & Definicja endpointów API do komunikacji z aplikacją kliencką \\
+    \texttt{Services} &  Realiizacja logiki biznesowej i walidacja danych wejściowych \\
+    \texttt{Domain} & Definicja reguł domenowych i walidacja dat \\
+    \texttt{Data} & Konfiguracja kontekstu bazy danych i jej encji \\
+    \texttt{Migrations} & Wersjonowanie schematu bazy danych \\
+    \texttt{DTOs} & Definicja obiektów danych do komunikacji z klientem \\
+    \texttt{Exceptions} & Własne wyjątki i konfiguracja mechanizmu mapowania błędów na odpowiedzi HTTP \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\section{Warstwa dostępu do danych i migracje}
+\section{Reguły domenowe kalendarza}
+\section{Logika biznesowa}
+\subsection{Generowanie widoku kalendarza}
+\subsection{Zarządzanie pracownikami}
+\subsection{Zarządzanie dyżurami}
+\subsection{Wyliczanie statystyk}
+\section{Warstwa komunikacji HTTP}
+\section{Obsługa wyjątków}
 
 \section{Wykorzystane technologie}
 W tym rozdziale przedstawiono techniczne aspekty implementacji. Większość wiedzy na temat implementacji własnej klasy \LaTeX-owej zaczerpnięto z~wzorca~\cite{latexclass}\footnote{O~bibliografii napisano w~przypisie~\ref{not:bibTeX}, str.~\pageref{not:bibTeX}.}. Opisywana
@@ -218,6 +264,8 @@ z następujących pakietów:
 
 
 \chapter{Aplikacja kliencka}
+\texttt{Architerktura aplikacji}
+%porównanie MVVM vs MVC itp.
 Ten rozdział może być traktowany jako swoista instrukcja dla studentów SGGW, którzy chcą wykorzystać opisywaną klasę przy pisaniu pracy dyplomowej. Wymagana będzie wiedza o
 tworzeniu dokumentów w \LaTeX-u, polecanym źródłem zdobycia takiej wiedzy jest~\cite{latexcompanion}\footnote{Bardzo dobre, a~łatwiej dostępne źródła, to książka elektroniczna~\cite{notsoshort} oraz jej tłumaczenie na język polski~\cite{notsoshortPL}.}. Pierwszy podrozdział opisuje jak zainstalować klasę w systemie
 operacyjnym Windows, a dokładniej w dystrybucji MiK\TeX. Drugi podrozdział przedstawia  potrzebne deklaracje, wykorzystywane w dokumencie, natomiast trzeci podrozdział
