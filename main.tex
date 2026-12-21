@@ -50,6 +50,19 @@
 \hypersetup{colorlinks=true, linkcolor=SGGWclrLink,citecolor=SGGWclrCite,urlcolor=SGGWclrURL,filecolor=SGGWclrFile}
 % Pakiety i ustawienia dodane ze względu na Dodatek - koniec
 
+\lstset{
+  language={[Sharp]C},
+  basicstyle=\ttfamily\small\linespread{1.0}\selectfont,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  numbers=left,
+  numberstyle=\tiny,
+  xleftmargin=2em,
+  frame=none,
+  captionpos=t
+}
 
 \begin{document}
 
@@ -136,7 +149,7 @@ Aplikacja \textit{StaffCalendar} przechowuje dane w lokalnej bazie danych SQLite
   \label{fig:erd}
 \end{figure}
 
-Tabela \texttt{WorkSlots} przechowuje dyżury pracowników przychodni. Jej kluczem głównym jest \texttt{Id} pełniące rolę automatycznie inkrementowanego identyfikatora dyżuru. Tabela zawiera również \texttt{Date} przechowujące datę dyżuru, \texttt{StartHour} oraz \texttt{EndHour} odpowiadające za godziny początku i końca dyżuru zapisane w uniwersalnym czasie koordynowanym, a także klucz obcy \texttt{EmployeeId}, który wiąże dyżur z konkretnym rekordem w tabeli \texttt{Employees}. Dodatkowo na kolumnach \texttt{Date} oraz \texttt{EmployeeId} dodano indeksy przyspieszające filtrowanie grafiku.
+Tabela \texttt{WorkSlots} przechowuje dyżury pracowników przychodni. Jej kluczem głównym jest \texttt{Id} pełniące rolę automatycznie inkrementowanego identyfikatora dyżuru. Tabela zawiera również \texttt{Date} przechowujące datę dyżuru, \texttt{StartHour} oraz \texttt{EndHour} odpowiadające za godziny początku i końca dyżuru zapisane w czasie lokalnym placówki, a także klucz obcy \texttt{EmployeeId}, który wiąże dyżur z konkretnym rekordem w tabeli \texttt{Employees}. Dodatkowo na kolumnach \texttt{Date} oraz \texttt{EmployeeId} dodano indeksy przyspieszające filtrowanie grafiku.
 
 Tabela \texttt{Employees} przechowuje dane pracowników przychodni medycznej i składa się z czterech pól. Kluczem głównym jest automatycznie inkrementowany identyfikator pracownika \texttt{Id}. Oprócz tego zawiera pole \texttt{Name} rejestrujące imię, imię i nazwisko bądź pseudonim pracownika. Do przechowywania konkretnej roli personelu służy kolumna \texttt{Role}, w której zapisywana jest liczba całkowita odpowiadająca typowi wyliczeniowemu w kodzie aplikacji. Kolumna \texttt{Color} przechowuje w formacie tekstowym wybrany kolor dla danego pracownika umożliwiający jego wizualne identyfikowanie w kliencie aplikacji.
 
@@ -152,7 +165,7 @@ Zarządzanie strukturą bazy danych i jej wersjonowanie oparto na mechanizmie mi
 \label{sec:aplikacja-serwerowa}
 
 \section{Struktura projektu i konfiguracja uruchomieniowa}
-Aplikacja serwerowa \textit{StaffCalendar.Api} została podzielona według odpowiedzialności - zgodnie z dobrą praktyką Separation of Concerns.
+Aplikacja serwerowa \texttt{StaffCalendar.Api} została podzielona według odpowiedzialności - zgodnie z dobrą praktyką Separation of Concerns. Strukturę katalogów projektu oraz ich odpowiedzialności zestawiono w tabeli~\ref{tab:api-structure}.
 
 \begin{table}[htbp]
   \centering
@@ -163,7 +176,7 @@ Aplikacja serwerowa \textit{StaffCalendar.Api} została podzielona według odpow
     Katalog & Rola w~aplikacji serwerowej \\
     \midrule
     \texttt{Controllers} & Definicja endpointów API do komunikacji z aplikacją kliencką \\
-    \texttt{Services} &  Realiizacja logiki biznesowej i walidacja danych wejściowych \\
+    \texttt{Services} &  Realizacja logiki biznesowej i walidacja danych wejściowych \\
     \texttt{Domain} & Definicja reguł domenowych i walidacja dat \\
     \texttt{Data} & Konfiguracja kontekstu bazy danych i jej encji \\
     \texttt{Migrations} & Wersjonowanie schematu bazy danych \\
@@ -173,9 +186,109 @@ Aplikacja serwerowa \textit{StaffCalendar.Api} została podzielona według odpow
   \end{tabular}
 \end{table}
 
+Głównym plikiem startowym i konfiguracyjnym aplikacji serwerowej jest plik \texttt{Program.cs}. W pierwszym etapie uruchamiania konfigurowany jest wbudowany kontener wstrzykiwania zależności. Rejestrowane są w nim kontrolery API, dokumentacja \textit{Swagger}, opcja wymuszająca zapis adresów URL małymi literami, mechanizm mapowania błędów na odpowiedzi HTTP oparty na klasie \texttt{ProblemDetails} z biblioteki \textit{Microsoft.AspNetCore.Mvc} i \texttt{GlobalExceptionHandler} oraz kontekst bazy danych. Wszystkie cztery serwisy wykonujące logikę biznesową i walidujące dane wejściowe rejestrowane są przez odpowiadające im interfejsy z ograniczonym czasem życia \textit{Scoped}. Zapewnia to utworzenie dokładnie jednej wspólnej instancji kontekstu bazy danych i serwisów w ramach pojedynczego żądania HTTP, jak również ich automatyczne zwolnienie po wysłaniu odpowiedzi. Konfigurację zależności przedstawiono na listingu~\ref{lst:program-di}.
+
+\begin{lstlisting}[caption={Fragment rejestracji usług w pliku \texttt{Program.cs}}, label={lst:program-di}]
+builder.Services.AddDbContext<CalendarDbContext>(options =>
+    options.UseSqlite(connectionString));
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddScoped<IStatisticsService, StatisticsService>();
+builder.Services.AddScoped<ICalendarService, CalendarService>();
+builder.Services.AddScoped<IWorkSlotService, WorkSlotService>();
+builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+\end{lstlisting}
+
+Parametry połączenia z bazą danych SQLite odczytywane są z plików konfiguracyjnych \texttt{appsettings.json} dla środowiska produkcyjnego - baza umieszczona w \texttt{\%LocalAppData\%} użytkownika - oraz \texttt{appsettings.Development.json} dla środowiska deweloperskiego - baza umieszczona lokalnie w folderze \texttt{Database}. Wyznaczeniem ostatecznej ścieżki pliku bazy danych zajmuje się metoda pomocnicza \texttt{ResolveSqliteConnectionString} parsująca ciąg połączenia, rozwijająca zmienne środowiskowe oraz ścieżki względne wobec głównego folderu i tworząca ewentualnie brakujący folder docelowy. Metoda uwzględnia też tryb pracy z bazą w pamięci operacyjnej \texttt{:memory:}, który jest wykorzystywany w trakcie uruchamiania testów automatycznych. Po zbudowaniu obiektu aplikacji i przed uruchomieniem serwera HTTP pobierana jest tymczasowa instancja \texttt{CalendarDbContext}, na której wywołana jest metoda wykonująca ewentualną migrację bazy danych. Gwarantuje ona utworzenie pliku bazy danych bądź nałożenie na istniejący schemat migracji przy pierwszym uruchomieniu serwera. Po realizacji tego zadania aplikacja zwalnia pamięć po tymczasowo użytym kontekście.
+
+W końcowej części pliku \texttt{Program.cs} konfigurowana jest kolejność przetwarzania przychodzących żądań HTTP. Jako pierwsza uruchamiana jest globalna obsługa wyjątków, dzięki której błędy z kolejnych warstw aplikacji przechwytywane są w jednym miejscu. Oprócz tego włączone jest przekierowanie na szyfrowane połączenie HTTPS oraz mapowanie zapytań do odpowiednich kontrolerów. Wyłącznie w środowisku deweloperskim aktywny jest również interfejs Swagger UI.
 
 \section{Warstwa dostępu do danych i migracje}
+Dostęp do bazy danych SQLite zrealizowano w podejściu \textit{Code First} za pomocą Entity Framework Core. Struktura tabel przedstawiona w rozdziale 2 i na rysunku~\ref{fig:erd} wynika bezpośrednio z klas encji utworzonych w folderze \texttt{Data} - klasy \texttt{Employee} oraz \texttt{WorkSlot}.
+
+Klasa \texttt{Employee} odwzorowuje dane pracownika. Zawiera ona identyfikator pracownika \texttt{Id}, pola tekstowe \texttt{Name} oraz \texttt{Color} oznaczone atrybutem \texttt{[Required]}, kolekcję nawigacyjną \texttt{WorkSlots} i rolę pracownika, która jest reprezentowana w klasie przez typ wyliczeniowy \texttt{EmployeeRole} z przypisanymi wartościami całkowitymi widocznymi w tabeli~\ref{tab:employee-role}. Chroni to rekordy przed niespójnością w razie zmiany kolejności elementów w kodzie aplikacji. Każda właściwość referencyjna w klasie \texttt{Employees} posiada ustawioną bezpieczną wartość inicjalizacyjną.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Wartości typu wyliczeniowego \texttt{EmployeeRole} w klasie \texttt{Employee}}
+  \label{tab:employee-role}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{} c @{\hspace{2em}} l @{\hspace{2em}} l @{}}
+    \toprule
+    Wartość w bazie & Nazwa w kodzie & Opis \\
+    \midrule
+    0 & \texttt{Physicians} & Personel lekarski \\
+    1 & \texttt{NursingStaff} & Personel zabiegowy \\
+    2 & \texttt{Registration} & Rejestracja \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Klasa \texttt{WorkSlot} reprezentuje pojedynczy dyżur. Składa się z identyfikatora dyżuru \ texttt{Id}, daty \texttt{Date}, godzin rozpoczęcia i zakończenia dyżuru - \texttt{StartHour} oraz \texttt{EndHour}, identyfikatora pracownika \texttt{EmployeeId}, a także właściwości nawigacyjnej \texttt{Employee?}. \texttt{Employee?} celowo dopuszcza wartości \texttt{null}, aby możliwe było wczytywanie i zapisywanie dyżurów bez konieczności każdorazowego ładowania powiązanego obiektu pracownika. Spójność powiązania dyżuru z pracownikiem zagwarantowana jest przez niepuste pole \texttt{EmployeeId}.
+
+Połączenie między encjami w kodzie a bazą danych SQLite wykonuje klasa \texttt{CalendarDbContext} dziedzicząca po \texttt{DbContext}. Paramatry połączenia przekazywane są do niej z zewnątrz, co pozwala na uruchomienie jej zarówno na lokalnym pliku bazy danych, jak i bazie w pamięci operacyjnej podczas wykonywania testów. Szczegółową konfigurację relacji, kluczy oraz indeksu umieszczono w metodzie \texttt{OnModelCreating} w listingu ~\ref{lst:dbcontext}.
+
+\begin{lstlisting}[float=htbp, caption={Konfiguracja modelu danych w klasie \texttt{CalendarDbContext}}, label={lst:dbcontext}]
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    base.OnModelCreating(modelBuilder);
+
+    modelBuilder.Entity<Employee>().HasKey(e => e.Id);
+
+    modelBuilder.Entity<WorkSlot>(entity =>
+    {
+        entity.HasKey(ws => ws.Id);
+        entity.HasIndex(ws => ws.Date);
+
+        entity.HasOne(ws => ws.Employee)
+            .WithMany(e => e.WorkSlots)
+            .HasForeignKey(ws => ws.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    });
+}
+\end{lstlisting}
+
+W listingu~\ref{lst:dbcontext} jawnie zdefiniowano indeks również na kolumnie \texttt{Date}, aby przyspieszyć pobieranie dyżurów. Konfiguracja \texttt{OnDelete(DeleteBehavior.Restrict)} przenosi na poziom bazy danych przyjętą blokadę usuwania pracownika posiadającego przypisane dyżury.
+
+Wersjonowanie schematu bazy danych realizowane jest przez automatycznie generowane klasy w katalogu \texttt{Migrations} zawierające kolejne zmiany struktury tabel oraz zrzut aktualnego stanu modelu w pliku \texttt{CalendarDbContextModelSnapshot}. Zastosowane już migracje zapisywane są przez Entity Framework Core w tabeli historii migracji wewnątrz pliku bazy danych, dzięki czemu przy uruchomieniu serwera aplikacja automatycznie wykrywa i nakłada wyłącznie brakujące zmiany schematu.
+
 \section{Reguły domenowe kalendarza}
+Aplikacja serwerowa posiada centralne źródło informacji ze swoimi domenowymi stałymi w klasie \texttt{CalendarRules}. W niej przechowywane są informacje o godzinach pracy przychodni czy minimalnym czasie trwania dyżuru. Oprócz tego zawiera ona zdefiniowany limit dat przesyłanych w jednym zapytaniu oraz ograniczenia dla dat - konkretnie lat oraz miesięcy.
+
+Przychodnia medyczna nie jest placówką, która jest w stanie zrealizować wszystkie działania wyłącznie w trakcie oficjalnych godzin otwarcia. Czasem wymagane jest przygotowanie gabinetu bądź uzupełnienie dokumentacji poza nominalnym czasem pracy. Z tego względu aplikacja serwerowa \texttt{StaffCalendar.Api} zezwala na dodawanie dyżurów pół godziny przed otwarciem, jak i pół godziny po zamknięciu przychodni dla pacjentów.
+
+Komplet stałych domenowych określonych w \texttt{CalendarRules} zawarty jest w tabeli~\ref{tab:calendar-rules}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stałe domenowe zdefiniowane w klasie \texttt{CalendarRules}}
+  \label{tab:calendar-rules}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{} l @{\hspace{1.8em}} c @{\hspace{1.8em}} p{0.46\textwidth} @{}}
+    \toprule
+    Nazwa pola & Wartość & Znaczenie \\
+    \midrule
+    \texttt{MinYear} & 2000 & Minimalny dopuszczalny rok \\
+    \texttt{MaxYear} & 2100 & Maksymalny dopuszczalny rok \\
+    \texttt{MinMonth} & 1 & Minimalny numer miesiąca \\
+    \texttt{MaxMonth} & 12 & Maksymalny numer miesiąca \\
+    \texttt{MaxDatesPerRequest} & 62 & Maksymalna liczba dat w jednym żądaniu \\
+    \texttt{ClinicOpenTime} & 08:00 & Godzina otwarcia przychodni dla pacjentów \\
+    \texttt{ClinicCloseTime} & 18:00 & Godzina zamknięcia przychodni dla pacjentów \\
+    \texttt{EarliestSlotStart} & 07:30 & Najwcześniejsza godzina rozpoczęcia dyżuru \\
+    \texttt{LatestSlotEnd} & 18:30 & Najpóźniejsza godzina zakończenia dyżuru \\
+    \texttt{MinSlotDuration} & 10 min & Minimalny czas trwania pojedynczego dyżuru \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Innym zadaniem klasy \texttt{CalendarRules} jest określenie tego, czy dany dzień jest dniem roboczym. W tym celu wykorzystywana jest biblioteka \texttt{PublicHoliday}, która jest licencjonowana MIT. Ze względu na to, że cała aplikacja \textit{StaffCalendar} jest w języku polskim i odpowiada na wymogi obowiązujące w Polsce, to również korzysta ona z dostawcy świąt ustawowo wolnych od pracy. Przydatny jest do tego zewnętrzny system ze względu na ruchomość części takich dni, np. Wielkanocy. Klasa weryfikuje więc, czy dany dzień jest świętem ustawowym oraz czy dany dzień jest dniem weekendu, ponieważ w obu przypadkach przychodnia nie pracuje.
+
+W kodzie klasy \texttt{CalendarRules} umieszczono również wspólną dla różnych serwisów walidację danych wejściowych. Zawarte są dwie metody statyczne - jedna z nich sprawdza poprawność roku oraz miesiąca w postaci liczb całkowitych, a druga poprawność roku w parametrze typu \texttt{DateTime}. W przypadku niespełnienia warunków obie metody rzucają wyjątek \texttt{DomainValidationException} - rozdział 3.6.
+
+
 \section{Logika biznesowa}
 \subsection{Generowanie widoku kalendarza}
 \subsection{Zarządzanie pracownikami}
