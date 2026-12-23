@@ -17,7 +17,7 @@
 %\WZIMtrue
 
 \title{Aplikacja desktopowa do zarządzania grafikiem pracowników w przychodni medycznej}
-\Etitle{Creation of the \LaTeX\ Class to Use When Writing a Thesis\\at the Warsaw University of Life Sciences -- SGGW}
+\Etitle{Desktop Application for Employee Schedule Management in a Medical Clinic}
 \author{Imię i nazwisko}
 \date{2027}
 \album{154833}
@@ -275,27 +275,141 @@ Komplet stałych domenowych określonych w \texttt{CalendarRules} zawarty jest w
     \texttt{MinMonth} & 1 & Minimalny numer miesiąca \\
     \texttt{MaxMonth} & 12 & Maksymalny numer miesiąca \\
     \texttt{MaxDatesPerRequest} & 62 & Maksymalna liczba dat w jednym żądaniu \\
-    \texttt{ClinicOpenTime} & 08:00 & Godzina otwarcia przychodni dla pacjentów \\
-    \texttt{ClinicCloseTime} & 18:00 & Godzina zamknięcia przychodni dla pacjentów \\
-    \texttt{EarliestSlotStart} & 07:30 & Najwcześniejsza godzina rozpoczęcia dyżuru \\
-    \texttt{LatestSlotEnd} & 18:30 & Najpóźniejsza godzina zakończenia dyżuru \\
+    \texttt{ClinicOpenTime} & 08:00 & Godzina otwarcia przychodni \\
+    \texttt{ClinicCloseTime} & 18:00 & Godzina zamknięcia przychodni \\
+    \texttt{EarliestSlotStart} & 07:30 & Minimalna godzina rozpoczęcia dyżuru \\
+    \texttt{LatestSlotEnd} & 18:30 & Maksymalna godzina zakończenia dyżuru \\
     \texttt{MinSlotDuration} & 10 min & Minimalny czas trwania pojedynczego dyżuru \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Innym zadaniem klasy \texttt{CalendarRules} jest określenie tego, czy dany dzień jest dniem roboczym. W tym celu wykorzystywana jest biblioteka \texttt{PublicHoliday}, która jest licencjonowana MIT. Ze względu na to, że cała aplikacja \textit{StaffCalendar} jest w języku polskim i odpowiada na wymogi obowiązujące w Polsce, to również korzysta ona z dostawcy świąt ustawowo wolnych od pracy. Przydatny jest do tego zewnętrzny system ze względu na ruchomość części takich dni, np. Wielkanocy. Klasa weryfikuje więc, czy dany dzień jest świętem ustawowym oraz czy dany dzień jest dniem weekendu, ponieważ w obu przypadkach przychodnia nie pracuje.
+Innym zadaniem klasy \texttt{CalendarRules} jest określenie tego, czy dany dzień jest dniem roboczym. W tym celu wykorzystywana jest biblioteka \texttt{PublicHoliday}~\cite{nuget-publicholiday} udostępnianej na licencji MIT. Ze względu na to, że cała aplikacja \textit{StaffCalendar} jest w języku polskim i odpowiada na wymogi obowiązujące w Polsce, korzysta ona z dostawcy świąt ustawowo wolnych od pracy dla Polski. Przydatna jest do tego zewnętrzna biblioteka ze względu na ruchomość części takich dni, np. Wielkanocy. Klasa weryfikuje więc, czy dany dzień jest świętem ustawowym oraz czy dany dzień jest dniem weekendu, ponieważ w obu przypadkach przychodnia nie pracuje.
 
-W kodzie klasy \texttt{CalendarRules} umieszczono również wspólną dla różnych serwisów walidację danych wejściowych. Zawarte są dwie metody statyczne - jedna z nich sprawdza poprawność roku oraz miesiąca w postaci liczb całkowitych, a druga poprawność roku w parametrze typu \texttt{DateTime}. W przypadku niespełnienia warunków obie metody rzucają wyjątek \texttt{DomainValidationException} - rozdział 3.6.
+W kodzie klasy \texttt{CalendarRules} umieszczono również wspólną dla różnych serwisów walidację danych wejściowych. Zawarte są dwie metody statyczne - jedna z nich sprawdza poprawność roku oraz miesiąca w postaci liczb całkowitych, a druga poprawność roku w parametrze typu \texttt{DateTime}. W przypadku niespełnienia warunków obie metody rzucają wyjątek \texttt{DomainValidationException} opisany w podrozdziale~\ref{sec:exceptions}.
 
 
 \section{Logika biznesowa}
+Warstwa logiki biznesowej została podzielona na cztery wyspecjalizowane serwisy: \texttt{CalendarService}, \texttt{EmployeeService}, \texttt{WorkSlotService} oraz \texttt{StatisticsService}. Każdy z nich jest niezależny od warstwy HTTP i implementuje odpowiadający mu interfejs, który zawiera sygnatury metod potrzebnych przy komunikacji z aplikacją kliencką. Serwisy przyjmują w konstruktorze \texttt{CalendarDbContext} przez wstrzykiwanie zależności, a ich metody operują asynchronicznie bezpośrednio na bazie danych i zwracają encje domenowe lub dedykowane obiekty transferu danych - w zależności od potrzeby. Asynchroniczność zwalnia wątek zajęty przez dane zapytanie do dostępnej puli umożliwiając obsługę innych żądań HTTP równolegle. Aplikacja kliencka do \textit{StaffCalendar} nie wykorzystuje tej możliwości blokując wysłanie kolejnych żądań do czasu zakończenia bieżącego, jednak jest to zastosowanie dobrej praktyki, którą może wykorzystać inny klient. Zapytania wyłącznie do odczytu korzystają z metody \texttt{AsNoTracking}, która wyłącza śledzenie zmian w Entity Framework Core, zmniejszając zużycie pamięci i przyspieszając pobieranie danych. Każdy serwis waliduje dane wejściowe zapewniając spójność przy ich przechowywaniu oraz chroniąc aplikację przed błędami. 
+
 \subsection{Generowanie widoku kalendarza}
+Podstawowym serwisem realizującym cel aplikacji jest \texttt{CalendarService}. Odpowiada on za odczyt i przygotowanie danych grafiku dla głównego ekranu aplikacji. Wykonuje to zadanie przy pomocy dwóch publicznych metod: \texttt{GetMonthCalendarAsync} pobierającej dane dla całej miesięcznej siatki kalendarza i \texttt{GetDaysCalendarAsync} zwracającej dane wyłącznie dla wybranych dni miesiąca. Rozdzielenie to jest celową optymalizacją umożliwiającą częściowe odświeżenie widoku po zmianach dla pojedynczych dni bez ponownego pobierania całego miesiąca.
+
+Przed wykonaniem zapytania serwis weryfikuje zakresy dat przy użyciu klasy \texttt{CalendarRules} oraz poprawność roli pracownika metodą \texttt{Enum.IsDefined}, która blokuje nieistniejące wartości liczbowe typu wyliczeniowego. Dyżury pobrane jednym zapytaniem SQL grupowane są w pamięci według daty za pomocą metody \texttt{ToLookup}, która tworzy bezpieczną strukturę zwracającą pustą kolekcję w przypadku sprawdzenia nieistniejącego klucza. Serwis korzysta z prywatnych statycznych metod pomocniczych przy budowaniu obiektów transferu danych do przekazania aplikacji klienckiej oraz do obliczenia wartości potrzebnych do zbudowania interfejsu.
+
+Dla widoku kalendarza miesiąca wyznaczane jest przesunięcie jego pierwszego dnia względem polskiego układu tygodnia zaczynającego się od poniedziałku. Serwis buduje stałą siatkę 42 dni i określa przynależność każdego z nich do bieżącego miesiąca. Dyżury w danym dniu grupowane są według konkretnego pracownika z wyliczeniem łącznego czasu pracy tego dnia oraz chronologicznym zapisem godzin (możliwy jest więcej niż jeden dyżur dziennie). Wynikowa lista jest sortowana malejąco po liczbie godzin i rosnąco po najniższym identyfikatorze dyżuru \texttt{MinSlotId}, aby zachować powtarzalną kolejność przy prezentacji danych.
+
+Weryfikację pełnego pokrycia nominalnych godzin pracy przychodni, opisanych w tabeli~\ref{tab:calendar-rules}, realizuje metoda \texttt{CheckFullCoverage} przedstawiona w listingu~\ref{lst:full-coverage}. Algorytm wykorzystuje tablicę 600 wartości logicznych odpowiadających kolejnym minutom pracy przychodni. Dla każdego dyżuru początek i koniec ograniczane są do przedziału 08:00-18:00 za pomocą metod \texttt{Math.Max} oraz \texttt{Math.Min}, dzięki czemu dodatkowy czas nie powoduje wyjścia poza zakres tablicy i fałszywego pokrycia właściwych godzin otwarcia.
+
+\begin{lstlisting}[float=htbp, caption={Weryfikacja pełnego pokrycia godzin pracy przychodni w klasie \texttt{CalendarService}}, label={lst:full-coverage}]
+private static bool CheckFullCoverage(IEnumerable<WorkSlot> slots)
+{
+    bool[] coverage = new bool[(int)(CalendarRules.ClinicCloseTime
+        - CalendarRules.ClinicOpenTime).TotalMinutes];
+    foreach (var slot in slots)
+    {
+        int startMinute = Math.Max(0, (int)(slot.StartHour
+            - CalendarRules.ClinicOpenTime).TotalMinutes);
+        int endMinute = Math.Min(coverage.Length, (int)(slot.EndHour
+            - CalendarRules.ClinicOpenTime).TotalMinutes);
+
+        for (int i = startMinute; i < endMinute; i++)
+        {
+            coverage[i] = true;
+        }
+    }
+
+    return coverage.All(isCovered => isCovered);
+}
+\end{lstlisting}
+
 \subsection{Zarządzanie pracownikami}
+Obsługę pracowników w aplikacji serwerowej realizuje \texttt{EmployeeService}. Obejmuje ona operacje tworzenia, odczytu i aktualizacji danych, czyli Create-Read-Update. Zakres zapytań SQL zoptymalizowano przez rozdzielenie odczytu na dwie metody. \texttt{GetEmployeesAsync} zwraca dane wszystkich pracowników lub wyłącznie osoby o podanej roli (filtrowanie nakładane jest przed wykonaniem zapytania), natomiast \texttt{GetEmployeeByIdAsync} zwraca dane wyłącznie pracownika o podanym w parametrze identyfikatorze.
+
+W tej wersji aplikacji celowo zrezygnowano z możliwości usuwania pracowników ze względu na spójność historycznych danych grafiku przy przypisanych do pracownika dyżurach. Program nie gromadzi żadnych wrażliwych danych osobowych, a edycja profilu pracownika jest szybka i bezproblemowa. Możliwość rozbudowy aplikacji o taką funkcjonalność opisana została w podrozdziale~\ref{sec:mozliwosci-dalszego-rozwoju}.
+
+Zgodnie z zasadą programowania defensywnego metody serwisu walidują dane wejściowe, a operacje zapisu i aktualizacji również je normalizują. W przypadku niespełnienia reguł rzucany jest wyjątek \texttt{DomainValidationException} - opisany dokładniej w podrozdziale~\ref{sec:obsluga-wyjatkow}. Podczas dodawania pracownika w metodzie \texttt{CreateEmployeeAsync} zerowany jest identyfikator pracownika \texttt{Id} oraz czyszczona kolekcja \texttt{WorkSlots}, co uniemożliwia narzucenie tych wartości przez klienta, natomiast aktualizacja w metodzie \texttt{UpdateEmployeeAsync} nadpisuje wyłącznie pola \texttt{Name}, \texttt{Role} i \texttt{Color}, zwracając \texttt{false}, jeśli wskazany pracownik nie istnieje.
+
+Normalizacja pola \texttt{Name} polega na usunięciu nadmiarowych znaków białych. Jego długość została ograniczona w klasie stałą do 100 znaków. Aplikacja pozostawia użytkownikowi dowolność zapisanej w nim treści - może to być imię, nazwisko z tytułem czy pseudonim. Mimo że aplikacja kliencka nie pozwala na ręczne wpisanie koloru, w ramach programowania defensywnego serwer również usuwa ewentualne nadmiarowe białe znaki z pola \texttt{Color}, a litery zamieniane są na duże metodą \texttt{ToUpperInvariant}. Format zapisu szesnastkowego (\texttt{\#RRGGBB}) weryfikowany jest wyrażeniem regularnym opartym na atrybucie \texttt{[GeneratedRegex]}, który generuje kod walidujący ten format już podczas kompilacji aplikacji:
+
+\begin{lstlisting}[numbers=none]
+[GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
+private static partial Regex HexColorRegex();
+\end{lstlisting}
+
 \subsection{Zarządzanie dyżurami}
+\texttt{WorkSlotService} jest najbardziej rozbudowanym elementem warstwy logiki biznesowej. Realizuje on operacje dodawania, czytania, aktualizowania i usuwania dyżurów, a także udostępnia logikę wykrywania konfliktów między nimi, wyliczania dostępnych godzin i generowania minikalendarza służącego do powtarzania dyżurów.
+
+Odczyt danych realizują metody \texttt{GetWorkSlotByIdAsync} i \texttt{GetWorkSlotsAsync}. Pierwsza z nich przyjmuje za parametr identyfikator konkretnego dyżuru. Druga natomiast buduje zapytanie warunkowo po roku i miesiącu, a także opcjonalnie po dniu, roli lub identyfikatorze pracownika. Sortowanie wyników po dacie i godzinie rozpoczęcia wykonywane jest po pobraniu rekordów do pamięci, ponieważ Entity Framework Core w SQLite nie obsługuje sortowania \texttt{ORDER BY} po typie \texttt{TimeSpan}. Usuwanie dyżuru w metodzie \texttt{DeleteWorkSlotAsync} zrealizowano za pomocą metody \texttt{ExecuteDeleteAsync}, która wykonuje pojedyncze zapytanie \texttt{DELETE} bezpośrednio w bazie danych bez wcześniejszego pobierania encji do pamięci.
+
+Tworzenie dyżurów w metodzie \texttt{CreateWorkSlotsAsync} przyjmuje listę obiektów, obsługując zarówno pojedynczy wpis, jak również serię powtórzeń na wiele dni. Przed zapisem zerowane są identyfikatory \texttt{Id}, czyszczone właściwości nawigacyjne \texttt{Employee} oraz obcinana jest część godzinowa daty. Każdy dyżur przechodzi walidację reguł z klasy \texttt{CalendarRules} - sprawdzane jest, czy wybrana data jest dniem roboczym, czy godziny należą do przedziału dostępnego zapisu dyżuru i czy zostały podane w poprawnej kolejności, jak również, czy dyżur trwa minimalny określony czas. Następnie walidowane jednym zapytaniem SQL jest istnienie wszystkich wskazanych pracowników - w razie braku rzucany jest wyjątek \texttt{NotFoundException}. Dodanie wszystkich dyżurów metodą \texttt{AddRange} i zapisanie ich jednym wywołaniem \texttt{SaveChangesAsync} sprawia, że Entity Framework Core wykonuje operację w ramach jednej transakcji bazodanowej - w razie błędu nie zostaje zapisany żaden z wpisów.
+
+Kluczowym zabezpieczeniem integralności grafiku jest dwuetapowe wykrywanie nakładających się dyżurów tego samego pracownika - w razie wykrycia kolizji zostaje rzucony wyjątek \texttt{ConflictException}. W metodzie \texttt{CreateWorkSlotsAsync} najpierw sprawdzane są kolizje wewnątrz samej przesłanej listy za pomocą metody \texttt{EnsureNoOverlapsWithinBatch}, która wykonuje grupowanie po pracowniku i dacie, sortowanie po \texttt{StartHour}, a także porównanie między sąsiadującymi dyżurami. Następnie walidowane są kolizje z rekordami w bazie danych za pomocą metody \texttt{EnsureNoOverlapsInDatabaseAsync} (listing~\ref{lst:overlap-check}). Podczas edycji dyżuru w metodzie \texttt{UpdateWorkSlotAsync} przekazywany jest parametr \texttt{excludedSlotId}, co uniemożliwia wystąpienie kolizji modyfikowanego dyżuru z samym sobą. Zastosowanie ostrych nierówności przy sprawdzaniu nakładania się na siebie przedziałów pozwala na rejestrowanie dyżurów jednego pracownika sąsiadujących bezpośrednio ze sobą, np. 08:00-12:00 oraz 12:00-16:00.
+
+\begin{lstlisting}[float=htbp, caption={Weryfikacja konfliktów dyżurów z bazą danych w \texttt{WorkSlotService}}, label={lst:overlap-check}]
+private async Task EnsureNoOverlapsInDatabaseAsync(
+    List<WorkSlot> candidateSlots, int? excludedSlotId = null)
+{
+    var employeeIds = candidateSlots.Select(ws => ws.EmployeeId).Distinct().ToList();
+    var dates = candidateSlots.Select(ws => ws.Date).Distinct().ToList();
+
+    var query = _context.WorkSlots
+        .AsNoTracking()
+        .Where(ws => employeeIds.Contains(ws.EmployeeId) && dates.Contains(ws.Date));
+
+    if (excludedSlotId.HasValue)
+        query = query.Where(ws => ws.Id != excludedSlotId.Value);
+
+    var existingSlots = await query.ToListAsync();
+
+    foreach (var candidate in candidateSlots)
+    {
+        var employeeSlots = existingSlots.Where(ws => ws.EmployeeId == candidate.EmployeeId);
+
+        if (HasSlotConflictOnDate(candidate.Date, employeeSlots,
+            candidate.StartHour, candidate.EndHour))
+        {
+            throw new ConflictException($"Work slot {candidate.StartHour:hh\\:mm}-" +
+                $"{candidate.EndHour:hh\\:mm} overlaps with an existing slot.");
+        }
+    }
+}
+\end{lstlisting}
+
+Ponadto \texttt{WorkSlotService} udostępnia dwie metody pomocnicze dla interfejsu aplikacji klienckiej, dzięki czemu reguły czasowe nie są w niej duplikowane. Metoda \texttt{GetAvailableHoursAsync} generuje listy dopuszczalnych godzin rozpoczęcia i zakończenia dyżuru z 10-minutowym krokiem, wykluczając przedziały zajęte przez pracownika oraz godziny uniemożliwiające zachowanie minimalnego czasu trwania dyżuru przed kolejnym wpisem. Z kolei \texttt{GetMiniCalendarAsync} buduje siatkę dni wybranego miesiąca dla minikalendarza pozwalającego powtórzyć zapisywany dyżur w więcej dni danego miesiąca, oznaczając dni robocze, główny dzień, dla którego jest dokonywany zapis, a także potencjalne kolizje dyżurów dla wybranych godzin jeszcze przed próbą zapisu.
+
 \subsection{Wyliczanie statystyk}
+Obliczaniem statystyk czasu pracy zajmuje się \texttt{StatisticsService}, realizujący dwa główne zadania: wyznaczanie stopnia wypełnienia grafiku w miesiącu dla wybranej roli oraz sumowanie miesięcznej liczby godzin poszczególnych pracowników. We wszystkich zapytaniach do bazy danych serwis pobiera z SQLite wyłącznie kolumny potrzebne do obliczeń zamiast całych encji, stosując do tego \texttt{Select}.
+
+Ogólne podsumowanie miesiąca realizuje metoda \texttt{GetMonthlyStatisticsAsync}, zwracająca obiekt \texttt{MonthlyStatisticsDto} z liczbą pokrytych godzin, łączną liczbą nominalnych godzin pracy przychodni w miesiącu oraz procentem wypełnienia grafiku, który jest zabezpieczony przed dzieleniem przez zero i zaokrąglany do jednego miejsca po przecinku. Liczba godzin wymaganych do wypełnienia wyznaczana jest jako iloczyn liczby dni roboczych w miesiącu (określanych przez klasę \texttt{CalendarRules}) oraz 10 godzin dziennego funkcjonowania przychodni (08:00-18:00). Przy zliczaniu czasu pokrytego dyżurami w metodzie \texttt{CalculateFilledHoursAsync} nie można zsumować godzin trwania wszystkich dyżurów wprost, ponieważ kilku pracowników tej samej roli może pracować równolegle, a dyżury mogą wychodzić poza wymagane godziny otwarcia przychodni dla pacjentów. Z tego powodu dyżury w każdym dniu roboczym są sortowane po godzinie rozpoczęcia, ucinane do przedziału 08:00-18:00, a przedziały nakładające się na siebie są scalane przed zsumowaniem ich długości w sposób pokazany w listingu~\ref{lst:merge-slots}.
+
+\begin{lstlisting}[float=htbp, caption={Scalanie nakładających się dyżurów w \texttt{StatisticsService}}, label={lst:merge-slots}]
+var mergedSlots = new List<(TimeSpan start, TimeSpan end)>();
+foreach (var slot in daySlots)
+{
+    var start = slot.StartHour < dayStart ? dayStart : slot.StartHour;
+    var end = slot.EndHour > dayEnd ? dayEnd : slot.EndHour;
+    if (end <= start)
+        continue;
+
+    if (mergedSlots.Count == 0)
+        mergedSlots.Add((start, end));
+    else
+    {
+        var last = mergedSlots[^1];
+        if (start < last.end)
+            mergedSlots[^1] = (last.start, end > last.end ? end : last.end);
+        else
+            mergedSlots.Add((start, end));
+    }
+}
+\end{lstlisting}
+
+Miesięczny czas pracy konkretnych osób jest wyliczany przez dwie osobne metody: \texttt{GetEmployeesMonthlyHoursAsync} oraz \texttt{GetEmployeeMonthlyHoursByIdAsync}. Pierwsza z nich zwraca sumy godzin wszystkich pracowników mających dyżury w danym miesiącu, druga natomiast zwraca wynik wyłącznie dla pracownika o podanym w parametrze identyfikatorze, po uprzednim sprawdzeniu jego istnienia metodą \texttt{AnyAsync} - w razie braku jest zwracany \texttt{null}. W przeciwieństwie do stopnia pokrycia wymaganych godzin w grafiku przychodni, statystyki indywidualne sumują pełny czas trwania każdego dyżuru łącznie z godzinami poza otwarciem placówki dla pacjentów, odzwierciedlając rzeczywisty czas pracy każdego pracownika.
+
 \section{Warstwa komunikacji HTTP}
 \section{Obsługa wyjątków}
+\label{sec:obsluga-wyjatkow}
 
 \section{Wykorzystane technologie}
 W tym rozdziale przedstawiono techniczne aspekty implementacji. Większość wiedzy na temat implementacji własnej klasy \LaTeX-owej zaczerpnięto z~wzorca~\cite{latexclass}\footnote{O~bibliografii napisano w~przypisie~\ref{not:bibTeX}, str.~\pageref{not:bibTeX}.}. Opisywana
@@ -334,17 +448,6 @@ które wykorzystywane są do tworzenia strony tytułowej. Opisywana klasa rozsze
 \item{\verb|\pworkplace| -- miejsce pracy promotora,}
 \end{enumerate}
 które wykorzystywane są w komendzie \verb|\maketitle| opisanej w podrozdziale~\ref{sec:maketitle}.
-
-
-\section{Reimplementacja komendy {\tt \textbackslash maketitle}}
-\label{sec:maketitle}
-Tytułowa klasa pozwala na użycie standardowej komendy \verb|\maketitle| do wygenerowania strony tytułowej pracy dyplomowej dzięki zastąpieniu konwencjonalnej implementacji.
-W tym celu użyto komendy \verb|\renewcommand{\maketitle}|.
-Większość tekstu używanego przez tę komendę pochodzi ze zmiennych opisanych w poprzednim podrozdziale. Wyśrodkowanie tekstu uzyskano za pomocą środowiska \verb|center|,
-natomiast do wyrównania do prawej strony użyto środowiska \verb|flushright|. Rozstawienie pionowe jest wynikiem wielokrotnego użycia komendy \verb|\vspace| pozwalającej na
-wstawienie pustej przestrzeni o wysokości zależnej od podanego parametru. Komenda \verb|\maketitle| generuje drugą stronę jako pustą, chyba że podczas deklaracji klasy
-dokumentu użyto opcjonalnego parametru \verb|[multip]|. Takie zachowanie osiągnięto dzięki sprawdzeniu \verb|\if@multip|.
-
 
 \section{Implementacja dodatkowych komend}
 \label{sec:implementacja-dodatkowych}
@@ -483,6 +586,10 @@ funkcjonalności z~klasy \verb|report|\footnote{\label{not:subsubsection}Z~tego 
 \section{Ocena realizacji celu pracy}
 
 \section{Możliwości dalszego rozwoju}
+\label{sec:mozliwosci-dalszego-rozwoju}
+%jak dodać usuwanie pracownika - flaga isActive i tabela z historią
+
+
 Zgodnie z założeniami stworzono klasę ułatwiającą tworzenie dokumentów spełniających wymagania przedstawione w~\cite{wymagania}\footnote{Obecna wersja spełnia wymagania opisane w~\cite{wymagania-100}.}. Ostateczna implementacja zawiera niecałe trzysta linii kodu źródłowego\footnote{Obecna wersja ma znacznie więcej linii kodu.}, co świadczy o zwięzłości klasy. Zastosowanie komentarzy znacznie poprawia czytelność. Z~perspektywy piszącego, odpowiednio użyta klasa zapewnia, że tekst spełnia wymagania uczelni stawiane pracy dyplomowej.\footnote{\label{not:bibTeX}W~pierwotnej wersji tej pracy użyto środowiska literatury {\tt thebibliography}. Obecnie zdecydowanie nie rekomenduje się takiego sposobu tworzenia bibliografii. Natomiast, bardzo zalecane jest użycie programu Bib\TeX{} i~stylu bibliograficznego {\tt SGGW-thesis.bst}. Ułatwia to tworzenie literatury. Zostało to opisane w~Dodatku~\ref{sec:dod:dodatek}, rozdział~\ref{sec:dod:bibliografia}. Można skorzystać z~przykładów różnych pozycji literatury z~pliku {\tt SGGW-thesis.bib}.}
 
 
