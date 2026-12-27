@@ -165,7 +165,8 @@ Zarządzanie strukturą bazy danych i jej wersjonowanie oparto na mechanizmie mi
 \label{sec:aplikacja-serwerowa}
 
 \section{Struktura projektu i konfiguracja uruchomieniowa}
-Aplikacja serwerowa \texttt{StaffCalendar.Api} została podzielona według odpowiedzialności - zgodnie z dobrą praktyką Separation of Concerns. Strukturę katalogów projektu oraz ich odpowiedzialności zestawiono w tabeli~\ref{tab:api-structure}.
+\label{sec:struktura-projektu}
+Aplikacja serwerowa \texttt{StaffCalendar.Api} została zaimplementowana w oparciu o framework ASP.NET Core w wersji .NET 8 i została podzielona według odpowiedzialności - zgodnie z dobrą praktyką Separation of Concerns. Strukturę katalogów projektu oraz ich odpowiedzialności zestawiono w tabeli~\ref{tab:api-structure}.
 
 \begin{table}[htbp]
   \centering
@@ -255,6 +256,7 @@ W listingu~\ref{lst:dbcontext} jawnie zdefiniowano indeks również na kolumnie 
 Wersjonowanie schematu bazy danych realizowane jest przez automatycznie generowane klasy w katalogu \texttt{Migrations} zawierające kolejne zmiany struktury tabel oraz zrzut aktualnego stanu modelu w pliku \texttt{CalendarDbContextModelSnapshot}. Zastosowane już migracje zapisywane są przez Entity Framework Core w tabeli historii migracji wewnątrz pliku bazy danych, dzięki czemu przy uruchomieniu serwera aplikacja automatycznie wykrywa i nakłada wyłącznie brakujące zmiany schematu.
 
 \section{Reguły domenowe kalendarza}
+\label{sec:reguly-domenowe}
 Aplikacja serwerowa posiada centralne źródło informacji ze swoimi domenowymi stałymi w klasie \texttt{CalendarRules}. W niej przechowywane są informacje o godzinach pracy przychodni czy minimalnym czasie trwania dyżuru. Oprócz tego zawiera ona zdefiniowany limit dat przesyłanych w jednym zapytaniu oraz ograniczenia dla dat - konkretnie lat oraz miesięcy.
 
 Przychodnia medyczna nie jest placówką, która jest w stanie zrealizować wszystkie działania wyłącznie w trakcie oficjalnych godzin otwarcia. Czasem wymagane jest przygotowanie gabinetu bądź uzupełnienie dokumentacji poza nominalnym czasem pracy. Z tego względu aplikacja serwerowa \texttt{StaffCalendar.Api} zezwala na dodawanie dyżurów pół godziny przed otwarciem, jak i pół godziny po zamknięciu przychodni dla pacjentów.
@@ -286,7 +288,7 @@ Komplet stałych domenowych określonych w \texttt{CalendarRules} zawarty jest w
 
 Innym zadaniem klasy \texttt{CalendarRules} jest określenie tego, czy dany dzień jest dniem roboczym. W tym celu wykorzystywana jest biblioteka \texttt{PublicHoliday}~\cite{nuget-publicholiday} udostępnianej na licencji MIT. Ze względu na to, że cała aplikacja \textit{StaffCalendar} jest w języku polskim i odpowiada na wymogi obowiązujące w Polsce, korzysta ona z dostawcy świąt ustawowo wolnych od pracy dla Polski. Przydatna jest do tego zewnętrzna biblioteka ze względu na ruchomość części takich dni, np. Wielkanocy. Klasa weryfikuje więc, czy dany dzień jest świętem ustawowym oraz czy dany dzień jest dniem weekendu, ponieważ w obu przypadkach przychodnia nie pracuje.
 
-W kodzie klasy \texttt{CalendarRules} umieszczono również wspólną dla różnych serwisów walidację danych wejściowych. Zawarte są dwie metody statyczne - jedna z nich sprawdza poprawność roku oraz miesiąca w postaci liczb całkowitych, a druga poprawność roku w parametrze typu \texttt{DateTime}. W przypadku niespełnienia warunków obie metody rzucają wyjątek \texttt{DomainValidationException} opisany w podrozdziale~\ref{sec:exceptions}.
+W kodzie klasy \texttt{CalendarRules} umieszczono również wspólną dla różnych serwisów walidację danych wejściowych. Zawarte są dwie metody statyczne - jedna z nich sprawdza poprawność roku oraz miesiąca w postaci liczb całkowitych, a druga poprawność roku w parametrze typu \texttt{DateTime}. W przypadku niespełnienia warunków obie metody rzucają wyjątek \texttt{DomainValidationException} opisany w podrozdziale~\ref{sec:obsluga-wyjatkow}.
 
 
 \section{Logika biznesowa}
@@ -408,24 +410,120 @@ foreach (var slot in daySlots)
 Miesięczny czas pracy konkretnych osób jest wyliczany przez dwie osobne metody: \texttt{GetEmployeesMonthlyHoursAsync} oraz \texttt{GetEmployeeMonthlyHoursByIdAsync}. Pierwsza z nich zwraca sumy godzin wszystkich pracowników mających dyżury w danym miesiącu, druga natomiast zwraca wynik wyłącznie dla pracownika o podanym w parametrze identyfikatorze, po uprzednim sprawdzeniu jego istnienia metodą \texttt{AnyAsync} - w razie braku jest zwracany \texttt{null}. W przeciwieństwie do stopnia pokrycia wymaganych godzin w grafiku przychodni, statystyki indywidualne sumują pełny czas trwania każdego dyżuru łącznie z godzinami poza otwarciem placówki dla pacjentów, odzwierciedlając rzeczywisty czas pracy każdego pracownika.
 
 \section{Warstwa komunikacji HTTP}
+Interfejs REST API aplikacji serwerowej zrealizowano za pomocą czterech cienkich kontrolerów: \texttt{CalendarController}, \texttt{EmployeesController}, \texttt{WorkSlotsController} oraz \texttt{StatisticsController}. Wszystkie klasy dziedziczą po \texttt{ControllerBase} udostępniającej metody zwracające odpowiedzi HTTP. Bazowy adres endpointów określony jest przez atrybut \texttt{[Route("api/[controller]")]}, który automatycznie tworzy prefiks ścieżki na podstawie nazwy klasy z pominięciem przyrostka \texttt{Controller}. Kontrolery nie zawierają logiki biznesowej ani bloków \texttt{try/catch} - odpowiadają wyłącznie za routing, wstępną walidację parametrów żądania, wywołanie serwisu i zmapowanie wyniku na odpowiedni kod statusu HTTP. Przechwytywaniem wyjątków rzucanych przez serwisy zajmuje się globalny moduł obsługi wyjątków opisany w podrozdziale~\ref{sec:obsluga-wyjatkow}.
+
+Pierwszy etap walidacji danych wejściowych odbywa się na poziomie parametrów kontrolerów - jeszcze przed wywołaniem serwisów. Atrybut \texttt{[ApiController]} automatycznie zwraca odpowiedź \texttt{400 Bad Request}, jeśli parametry nie spełniają ograniczeń określonych przez następujące atrybuty:
+\begin{itemize}
+    \item \texttt{[Range]} - weryfikuje zakresy lat i miesięcy na podstawie stałych z klasy \texttt{CalendarRules} (opisanych w podrozdziale~\ref{sec:reguly-domenowe}) oraz wymusza dodatnie wartości identyfikatorów,
+    \item \texttt{[EnumDataType]} - sprawdza poprawność wartości typu wyliczeniowego roli pracownika,
+    \item \texttt{[BindRequired]} - wymusza obecność wymaganych parametrów typów wartościowych w adresie URL, zapobiegając cichemu podstawieniu wartości domyślnych przy ich pominięciu.
+\end{itemize}
+Powtarzalny schemat pojedynczej metody kontrolera z kompletem atrybutów przedstawiono na przykładzie metody \texttt{GetMonthCalendar} w listingu~\ref{lst:controller-action}. Dodatkowo w metodach \texttt{PUT} sprawdzana jest zgodność identyfikatora ze ścieżki z polem \texttt{Id} w ciele żądania. W przypadku rozbieżności zwracany jest kod \texttt{400} w standardzie \texttt{ProblemDetails}~\cite{aspnet-problemdetails} za pomocą metody \texttt{Problem} - obsługa wyjątków jest dokładniej opisana w podrozdziale~\ref{sec:obsluga-wyjatkow}.
+
+\begin{lstlisting}[float=htbp, caption={Przykładowa metoda z walidacją w \texttt{CalendarController}}, label={lst:controller-action}]
+[HttpGet("month")]
+public async Task<ActionResult<CalendarMonthDto>> GetMonthCalendar(
+    [FromQuery, BindRequired,
+     Range(CalendarRules.MinYear, CalendarRules.MaxYear)] int year,
+    [FromQuery, BindRequired,
+     Range(CalendarRules.MinMonth, CalendarRules.MaxMonth)] int month,
+    [FromQuery, BindRequired,
+     EnumDataType(typeof(Employee.EmployeeRole))] Employee.EmployeeRole role)
+{
+    var calendar = await _calendarService
+        .GetMonthCalendarAsync(year, month, role);
+    return Ok(calendar);
+}
+\end{lstlisting}
+
+Kontrolery zwracają kody statusu HTTP zgodne z konwencją REST~\cite{ms-rest-api-design}:
+\begin{itemize}
+    \item \texttt{200 OK} - dla operacji odczytu oraz zbiorczego dodawania dyżurów,
+    \item \texttt{201 Created} - przy dodawaniu pracownika, wraz z nagłówkiem \texttt{Location}, który jest generowany przez metodę \texttt{CreatedAtAction} i wskazuje adres URL utworzonego zasobu,
+    \item \texttt{204 No Content} - po udanej aktualizacji pracownika lub dyżuru oraz po usunięciu dyżuru,
+    \item \texttt{404 Not Found} - gdy wywołana metoda serwisu zwróci \texttt{null} lub \texttt{false}.
+\end{itemize}
+
+W prostych operacjach CRUD (tworzenia, odczytywania, aktualizowania i usuwania) kontrolery przesyłają bezpośrednio encje domenowe pracownika bądź dyżuru. Z kolei dla widoków kalendarza, wyliczanych godzin formularza oraz statystyk zwracają dedykowane obiekty transferu danych z katalogu \texttt{DTOs}, dopasowane strukturą do potrzeb aplikacji klienckiej i ograniczające liczbę przesyłanych danych. Zestawienie wszystkich 16 udostępnianych endpointów przedstawiono w tabeli~\ref{tab:api-endpoints}.
+
+\begin{table}[htbp]
+\centering
+\caption{Zestawienie endpointów REST API aplikacji serwerowej \texttt{StaffCalendar.Api}}
+\label{tab:api-endpoints}
+\footnotesize
+\begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Metoda} & \textbf{Ścieżka} & \textbf{Przeznaczenie} \\
+\midrule
+\texttt{GET} & \texttt{/api/calendar/month} & Pobranie miesięcznej siatki kalendarza dla danej roli. \\
+\texttt{GET} & \texttt{/api/calendar/days} & Pobranie danych grafiku dla wskazanej listy dat i roli. \\
+\midrule
+\texttt{GET} & \texttt{/api/employees} & Pobranie listy pracowników (opcjonalnie filtrowanej po roli). \\
+\texttt{GET} & \texttt{/api/employees/\{id\}} & Pobranie danych pojedynczego pracownika. \\
+\texttt{POST} & \texttt{/api/employees} & Utworzenie nowego pracownika. \\
+\texttt{PUT} & \texttt{/api/employees/\{id\}} & Aktualizacja danych istniejącego pracownika. \\
+\midrule
+\texttt{GET} & \texttt{/api/workslots} & Pobranie listy dyżurów z miesiąca (opcjonalny filtr dnia, roli, pracownika). \\
+\texttt{GET} & \texttt{/api/workslots/\{id\}} & Pobranie pojedynczego dyżuru według identyfikatora. \\
+\texttt{GET} & \texttt{/api/workslots/available-hours} & Pobranie dostępnych godzin początku i końca dyżuru. \\
+\texttt{GET} & \texttt{/api/workslots/mini-calendar} & Pobranie siatki minikalendarza powtórzeń z kolizjami. \\
+\texttt{POST} & \texttt{/api/workslots} & Zbiorcze utworzenie jednego lub wielu dyżurów. \\
+\texttt{PUT} & \texttt{/api/workslots/\{id\}} & Aktualizacja istniejącego dyżuru. \\
+\texttt{DELETE} & \texttt{/api/workslots/\{id\}} & Usunięcie dyżuru. \\
+\midrule
+\texttt{GET} & \texttt{/api/statistics} & Pobranie statystyk wypełnienia miesiąca dla wybranej roli. \\
+\texttt{GET} & \texttt{/api/statistics/employees} & Pobranie sumy godzin pracy w miesiącu dla wszystkich pracowników. \\
+\texttt{GET} & \texttt{/api/statistics/employees/\{employeeId\}} & Pobranie sumy godzin pracy w miesiącu dla wskazanego pracownika. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Obsługa wyjątków}
 \label{sec:obsluga-wyjatkow}
+Aplikacja serwerowa korzysta ze scentralizowanej obsługi wyjątków, co pozwala na wyeliminowanie z kodu powtarzalnych bloków \texttt{try/catch} w kontrolerach i serwisach. Dzięki temu serwisy zajmują się wyłącznie realizacją logiki biznesowej i sygnalizowaniem błędów przez rzucenie odpowiedniego wyjątku, a aplikacja kliencka ma pewność otrzymania informacji o błędzie w jednolitym formacie. W celu tej separacji obowiązków utworzono trzy dedykowane i zapieczętowane (blokujące dziedziczenie po tych klasach) klasy wyjątków dziedziczące po klasie \texttt{Exception}: \texttt{DomainValidationException} dla naruszeń reguł walidacji, \texttt{NotFoundException} dla sytuacji, gdy przekazywany dyżur odwołuje się do nieistniejącego identyfikatora pracownika, oraz \texttt{ConflictException} dla kolizji dyżurów. Rozróżnienie tych przypadków zapobiega również zwracaniu ogólnego kodu błędu serwera \texttt{500} dla przewidzianych naruszeń reguł domenowych i pozwala jednoznacznie zaklasyfikować przyczynę odrzucenia żądania w odpowiedzi HTTP.
 
-\section{Wykorzystane technologie}
-W tym rozdziale przedstawiono techniczne aspekty implementacji. Większość wiedzy na temat implementacji własnej klasy \LaTeX-owej zaczerpnięto z~wzorca~\cite{latexclass}\footnote{O~bibliografii napisano w~przypisie~\ref{not:bibTeX}, str.~\pageref{not:bibTeX}.}. Opisywana
-klasa została oparta na standardowej klasie \LaTeX-owej \verb|report|, z której dziedziczy zachowania nie określone w kodzie źródłowym klasy. Główne elementy implementacji,
-pozwalającej na odpowiednie formatowanie dokumentu, to:
-\begin{enumerate} [label=\alph*.]
-\item{implementacja dodatkowych zmiennych,}
-\item{reimplementacja komendy \verb|\maketitle|,}
-\item{implementacja dodatkowych komend: \verb|\twoppage|, \verb|\threeppage|,
-\linebreak \verb|\statementpage|, \verb|\abstractpage| oraz \verb|\beforelastpage|,}\label{itm:implementacja}
-\item{konfiguracja pakietów standardowych \LaTeX-a.}
-\end{enumerate}
-Powyższe elementy opisano w~rozdziałach~\ref{sec:dodatkowe-zmienne}-\ref{sec:konfiguracja-pakietow}.
+Przechwytywaniem wyjątków - zarówno rzucanych przez serwisy, jak również pozostałych nieobsłużonych - w potoku przetwarzania żądań HTTP zajmuje się klasa \texttt{GlobalExceptionHandler}, zarejestrowana w \texttt{Program.cs}, co jest widoczne w listingu~\ref{lst:program-di}, i implementująca interfejs \texttt{IExceptionHandler}, który jest wbudowany w ASP.NET Core. Fragment metody \texttt{TryHandleAsync} odpowiedzialny za mapowanie wyjątków przedstawiono w listingu~\ref{lst:exception-switch}, a zbiorcze zestawienie obsługiwanych sytuacji w tabeli~\ref{tab:exception-mapping}.
 
-Klasa zawiera teksty w języku polskim, z polskimi znakami. Wszystkie polskie znaki sa generowane odpowiednimi makrami \TeX-a, na przykład  ć=\verb|\'{c}|, ł=\verb|{\l}|,
-ą=\verb|\k{a}|\footnote{\label{not:UTF8}W~obecnej wersji nie ma to miejsca. Wszystkie polskie litery są pisane w kodowaniu UTF8, które jest standardem i~jego zastosowanie nie powoduje problemów z~przenośnością dokumentów.}. Dzięki temu jest ona zapisana w~pliku w~kodzie ASCII, co zabezpiecza ją przed uszkodzeniem w~przypadku przenoszenia między różnymi platformami\footnote{Nieaktualne, patrz notatka~\ref{not:UTF8}.}. Oczywiście, najwygodniej jest pisać samą prace dyplomową w~kodowaniu {\tt UTF8} z~polskimi znakami wprowadzanymi wprost z~klawiatury, co jest wspieranie przez klasę.
+W pierwszym kroku metoda \texttt{TryHandleAsync} mapuje typ wyjątku wyrażeniem \texttt{switch} na odpowiedni kod statusu HTTP, krótki tytuł i komunikat błędu. Dla nieobsłużonych błędów wewnętrznych o kodzie \texttt{500} klasa sprawdza bieżące środowisko uruchomieniowe za pomocą \texttt{IHostEnvironment}. W trybie deweloperskim przekazuje oryginalną treść wyjątku ułatwiającą diagnostykę, natomiast w środowisku produkcyjnym zwraca ogólny komunikat, aby uniknąć ujawnienia szczegółów technicznych aplikacji.
+
+\begin{lstlisting}[float=htbp, caption={Mapowanie wyjątków na kody HTTP w metodzie \texttt{TryHandleAsync}}, label={lst:exception-switch}]
+var (statusCode, title, detail) = exception switch
+{
+    DomainValidationException ex =>
+        (StatusCodes.Status400BadRequest, "Validation Error", ex.Message),
+    NotFoundException ex =>
+        (StatusCodes.Status404NotFound, "Resource Not Found", ex.Message),
+    ConflictException ex =>
+        (StatusCodes.Status409Conflict, "Conflict Error", ex.Message),
+    _ => (
+        StatusCodes.Status500InternalServerError,
+        "Internal Server Error",
+        _environment.IsDevelopment()
+            ? exception.Message
+            : "An internal server error occurred. Please try again later.")
+};
+\end{lstlisting}
+
+Każdy przechwycony wyjątek jest rejestrowany po stronie serwera za pomocą \texttt{ILogger}, z podziałem na dwa poziomy istotności. Nieoczekiwane błędy serwera o kodzie \texttt{500} trafiają do logów na poziomie \texttt{Error} z pełnym obiektem wyjątku i stosem wywołań, co ułatwia lokalizację przyczyny problemu. Przewidziane błędy wynikające z odrzuconych żądań o kodach \texttt{400}, \texttt{404} czy \texttt{409} są rejestrowane na poziomie \texttt{Warning} jedynie z metodą HTTP, ścieżką, kodem i treścią komunikatu. Dzięki temu podziałowi logi aplikacji pozostają czytelne i wyróżniają się wśród nich nieoczekiwane błędy serwera.
+
+Odpowiedź błędu budowana jest jako \texttt{ProblemDetails}~\cite{aspnet-problemdetails} i serializowana do formatu JSON z nagłówkiem \texttt{Content-Type} ustawionym na \texttt{application/problem+json}. Obiekt zawiera kod statusu, tytuł, szczegółowy komunikat, ścieżkę żądania i dodatkowe pole \texttt{traceId} z unikalnym identyfikatorem żądania HTTP nadawanym przez framework, które umożliwia powiązanie komunikatu otrzymanego przez klienta z konkretnym wpisem w logach serwera. Zwrócenie wartości \texttt{true} informuje framework, że wyjątek został w pełni obsłużony i nie wymaga dalszego przetwarzania.
+
+\begin{table}[htbp]
+\centering
+\caption{Mapowanie wyjątków na kody statusu HTTP i poziomy logowania w \texttt{GlobalExceptionHandler}}
+\label{tab:exception-mapping}
+\small
+\begin{tabular}{@{}l c l >{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+\textbf{Typ wyjątku} & \textbf{Kod} & \textbf{Log} & \textbf{Sytuacja} \\
+\midrule
+\texttt{DomainValidationException} & \texttt{400} & \texttt{Warning} & Naruszenie reguł walidacji danych wejściowych. \\
+\texttt{NotFoundException} & \texttt{404} & \texttt{Warning} & Brak pracownika o podanym \texttt{EmployeeId}. \\
+\texttt{ConflictException} & \texttt{409} & \texttt{Warning} & Nakładanie się dyżurów pracownika. \\
+Pozostałe wyjątki & \texttt{500} & \texttt{Error} & Nieoczekiwany błąd wewnętrzny serwera. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 
 \section{Dodatkowe zmienne}
@@ -462,21 +560,6 @@ Klasa {\tt SGGW-thesis} pozwala na generowanie standardowych stron wymaganych\li
 W powyższych komendach pionowe rozmieszczenie elementów zostało osiągnięte poprzez wykorzystanie \verb|\vfill|, które wypełnia miejsce użycia pustą przestrzenią równomiernie
 dla każdego użycia na danej stronie. Wykropkowane miejsca na ręczny podpis są zrealizowane za pomocą \verb|\dotfill|. Dodatkowo \verb|\statementpage| wykorzystuje wspomniane
 wcześniej sprawdzenie \verb|\if@multip| do wybrania odpowiedniej wersji tekstu.
-
-
-\section{Konfiguracja pakietów \LaTeX-a}
-\label{sec:konfiguracja-pakietow}
-W klasach wykorzystywanie pakietów odbywa się za pomocą komendy\linebreak \verb|RequirePackage|. Pakiety używane są do rozszerzenia lub zmiany funkcjonalności. Opisywana klasa korzysta
-z następujących pakietów:
-\begin{enumerate}[label=\alph*.,itemsep=0pt]
-\item{\verb|[T1]{fontenc}| -- odpowiednie drukowanie polskich znaków,}
-\item{\verb|{mathptmx}| -- czcionka Times New Roman\footnote{Obecnie dodano również pakiet {\tt lmodern}, dzięki któremu polskie znaki są kodowane w~PDF w~UTF8, a nie w~ASCII z~osobno dodanymi glifami ,,ogonków''.},}
-\item{\verb|{polski}| -- zbiór zasad pisania i dzielenia wyrazów w języku polskim,}
-\item{\verb|[utf8]{inputenc}| -- odpowiednie wpisywanie polskich znaków,}
-\item{\verb|[nottoc,numbib]{tocbibind}| -- umieszczenie bibliografii wraz z numerem\footnote{Obecnie spis treści jest rozdziałem nienumerowanym.} w~spisie treści oraz usunięcie ze spisu treści odniesienia do niego samego,}
-\item{\verb|{xifthen}| -- umożliwienie wykorzystania komendy \verb|\ifthenelse|,}
-\item{\verb|[a4paper,top=2.5cm,bottom=2.5cm,inner=3.5cm,outer=2cm]{geometry}|\\ -- ustawienie rozmiaru papieru oraz wielkości marginesów\footnote{W~obecnej wersji te liczby są nieco zmienione, lepiej dopasowane do~\cite{wymagania-100}.}.}
-\end{enumerate}
 
 
 \chapter{Aplikacja kliencka}
