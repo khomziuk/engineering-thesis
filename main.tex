@@ -99,6 +99,19 @@ Inspiracją do podjęcia tematu były praktyczne obserwacje organizacji pracy w 
 \label{sec:cel-zakres}
 Celem pracy jest zaprojektowanie i implementacja jednoosobowej aplikacji desktopowej StaffCalendar w architekturze klient-serwer wspierającej bieżące zarządzanie grafikami pracowników różnych roli przychodni medycznej. System ma na celu usprawnienie organizacji harmonogramu pracy, ograniczenie błędów wynikających z ręcznego układania dyżurów i zapewnienie spójnego przechowywania danych przy wyraźnym oddzieleniu warstwy prezentacji od logiki biznesowej programu.
 
+\chapter{Przegląd istniejących rozwiązań i technologii}
+
+\section{Dostępne narzędzia do planowania grafików}
+%Excel, ręcznie, jakaś alternatywna aplikacja i nie trzeba jej kupować bo wystarczy porównanie z deklarowaną zawartością
+%dodać tabelę porównawczą między nimi
+
+\section{Style architektoniczne aplikacji}
+%Porównanie monolit vs klient-serwer vs mikroserwisy (rozproszone systemy o wysokim ruchu, ale dla małej przychodni komplikuje wdrożenie i jest to zbędne)
+
+\section{Wzorce architektoniczne warstwy prezentacji}
+%porównanie MVVM vs MVC / code behind itp.
+
+
 \chapter{Analiza wymagań i projekt systemu}
 
 \section{Specyfikacja placówki i założenia systemu}
@@ -130,14 +143,17 @@ Wymagania niefunkcjonalne złożone są z:
 \item rozdzielenia warstwy prezentacji od logiki biznesowej i dostępu do danych przez architekturę klient-serwer,
 \item trwałego przechowywania danych w relacyjnej bazie danych z zachowaniem ich spójności i walidacji danych wejściowych,
 \item czytelnego i intuicyjnego interfejsu dla użytkownika,
-\item zapewnienia niezawodnści kluczowej logiki biznesowej.
+\item zapewnienia niezawodności kluczowej logiki biznesowej.
 \end{itemize}
 
 \section{Przypadki użycia systemu}
-%diagram use case
+%diagram use case uml
 
 \section{Architektura systemu}
-%Porównanie monolit vs klient-serwer vs mikroserwisy (rozproszone systemy o wysokim ruchu, ale dla małej przychodni kompolikuje wdrożenie i jest to zbędne)
+%dodanie grafiki ze schematem architektury klient-serwer: wpf - rest api - ef core - sqlite
+
+\section{Wykrozystane technologie i narzędza}
+%uzasadnienie wyborów danych technologii, krótka charakterystyka .NET 8, ASP.NET Core, EF Core, SQLite, WPF
 
 \section{Projekt bazy danych}
 Aplikacja \textit{StaffCalendar} przechowuje dane w lokalnej bazie danych SQLite. Operacje wykonywane są z wykorzystaniem frameworka mapowania obiektowo-relacyjnego (ORM) Entity Framework Core w podejściu Code First pozwalającego na definiowanie odpowiedniej struktury tabel bezpośrednio w kodzie programu. Strukturę relacyjnej bazy danych przedstawiono na rysunku~\ref{fig:erd}.
@@ -163,6 +179,7 @@ Zarządzanie strukturą bazy danych i jej wersjonowanie oparto na mechanizmie mi
 
 \chapter{Aplikacja serwerowa}
 \label{sec:aplikacja-serwerowa}
+%można dodać prosty diagram sekwencji dla dodania dyżuru
 
 \section{Struktura projektu i konfiguracja uruchomieniowa}
 \label{sec:struktura-projektu}
@@ -289,7 +306,6 @@ Komplet stałych domenowych określonych w \texttt{CalendarRules} zawarty jest w
 Innym zadaniem klasy \texttt{CalendarRules} jest określenie tego, czy dany dzień jest dniem roboczym. W tym celu wykorzystywana jest biblioteka \texttt{PublicHoliday}~\cite{nuget-publicholiday} udostępnianej na licencji MIT. Ze względu na to, że cała aplikacja \textit{StaffCalendar} jest w języku polskim i odpowiada na wymogi obowiązujące w Polsce, korzysta ona z dostawcy świąt ustawowo wolnych od pracy dla Polski. Przydatna jest do tego zewnętrzna biblioteka ze względu na ruchomość części takich dni, np. Wielkanocy. Klasa weryfikuje więc, czy dany dzień jest świętem ustawowym oraz czy dany dzień jest dniem weekendu, ponieważ w obu przypadkach przychodnia nie pracuje.
 
 W kodzie klasy \texttt{CalendarRules} umieszczono również wspólną dla różnych serwisów walidację danych wejściowych. Zawarte są dwie metody statyczne - jedna z nich sprawdza poprawność roku oraz miesiąca w postaci liczb całkowitych, a druga poprawność roku w parametrze typu \texttt{DateTime}. W przypadku niespełnienia warunków obie metody rzucają wyjątek \texttt{DomainValidationException} opisany w podrozdziale~\ref{sec:obsluga-wyjatkow}.
-
 
 \section{Logika biznesowa}
 Warstwa logiki biznesowej została podzielona na cztery wyspecjalizowane serwisy: \texttt{CalendarService}, \texttt{EmployeeService}, \texttt{WorkSlotService} oraz \texttt{StatisticsService}. Każdy z nich jest niezależny od warstwy HTTP i implementuje odpowiadający mu interfejs, który zawiera sygnatury metod potrzebnych przy komunikacji z aplikacją kliencką. Serwisy przyjmują w konstruktorze \texttt{CalendarDbContext} przez wstrzykiwanie zależności, a ich metody operują asynchronicznie bezpośrednio na bazie danych i zwracają encje domenowe lub dedykowane obiekty transferu danych - w zależności od potrzeby. Asynchroniczność zwalnia wątek zajęty przez dane zapytanie do dostępnej puli umożliwiając obsługę innych żądań HTTP równolegle. Aplikacja kliencka do \textit{StaffCalendar} nie wykorzystuje tej możliwości blokując wysłanie kolejnych żądań do czasu zakończenia bieżącego, jednak jest to zastosowanie dobrej praktyki, którą może wykorzystać inny klient. Zapytania wyłącznie do odczytu korzystają z metody \texttt{AsNoTracking}, która wyłącza śledzenie zmian w Entity Framework Core, zmniejszając zużycie pamięci i przyspieszając pobieranie danych. Każdy serwis waliduje dane wejściowe zapewniając spójność przy ich przechowywaniu oraz chroniąc aplikację przed błędami. 
@@ -563,21 +579,17 @@ wcześniej sprawdzenie \verb|\if@multip| do wybrania odpowiedniej wersji tekstu.
 
 
 \chapter{Aplikacja kliencka}
-\texttt{Architerktura aplikacji}
-%porównanie MVVM vs MVC itp.
-Ten rozdział może być traktowany jako swoista instrukcja dla studentów SGGW, którzy chcą wykorzystać opisywaną klasę przy pisaniu pracy dyplomowej. Wymagana będzie wiedza o
-tworzeniu dokumentów w \LaTeX-u, polecanym źródłem zdobycia takiej wiedzy jest~\cite{latexcompanion}\footnote{Bardzo dobre, a~łatwiej dostępne źródła, to książka elektroniczna~\cite{notsoshort} oraz jej tłumaczenie na język polski~\cite{notsoshortPL}.}. Pierwszy podrozdział opisuje jak zainstalować klasę w systemie
-operacyjnym Windows, a dokładniej w dystrybucji MiK\TeX. Drugi podrozdział przedstawia  potrzebne deklaracje, wykorzystywane w dokumencie, natomiast trzeci podrozdział
-demonstruje użycie komend wewnątrz środowiska \verb|document|.
+\section{Struktura projektu i konfiguracja uruchomieniowa}
 
+\section{Warstwa komunikacji z serwerem}
 
-\section{Instalacja}
-Aby zainstalować klasę w MiK\TeX-u, należy stworzyć w systemie folder, w którym będą przechowywane lokalne pliki. Warto zaznaczyć, że folder ten nie może być podkatalogiem
-głównego katalogu MiK\TeX-a. Kolejnym krokiem jest zarejestrowanie stworzonego przez nas folderu jako lokalnego źródła MiK\TeX-a. Aby to uczynić w menu \verb|Start|
-znajdujemy oraz uruchamiamy \verb|MiKTeX Settings (Admin)|, przechodzimy do zakładki \verb|Roots|, klikamy przycisk \verb|Add...| i wybieramy stworzony folder, zatwierdzając
-przyciskiem \verb|OK|. Następnie należy stworzyć drzewo podfolderów zgodne z~TDS (\TeX Directory Structure)~\cite{tds}. Przykładem może być \verb|\latex\cls|. Umieszczamy
-plik \verb|SGGW-thesis.cls| w folderze \verb|cls| i wracamy do ustawień MiK\TeX-a. Tym razem przechodzimy do zakładki \verb|General| i naciskamy przycisk \verb|Refresh FNDB|.
+\section{Warstwa logiki prezentacji}
+%zrzuty ekranów kluczowych widoków
+%prosty schemat przepływu danych
 
+\section{Konwertery wartości i zachowania XAML}
+
+\section{Widoki aplikacji}
 
 \section{Preambuła}
 Dokument \LaTeX-owy rozpoczynany jest preambułą, w której dokonujemy deklaracji m.in. klas, pakietów oraz zmiennych. Aby użyć klasy {\tt SGGW-thesis} należy umieścić komendę
@@ -663,15 +675,20 @@ Warto wspomnieć, że podczas pisania pracy do rozpoczynania rozdziałów należ
 funkcjonalności z~klasy \verb|report|\footnote{\label{not:subsubsection}Z~tego powodu rekomenduje się używanie podrozdziałów do poziomu {\tt \textbackslash{}subsection}, a~unikanie poziomu {\tt \textbackslash{}subsubsection}, ze względu na czytelność treści, gdyż ten poziom byłby już czwartym poziomem w~hierarchii rozdziałów. Zamiast tego dobrze jest stosować {\tt \textbackslash{}subsubsection*} lub {\tt \textbackslash{}paragraph} i~ewentualnie {\tt \textbackslash{}subparagraph}, które są podrozdziałami kolejnych poziomów, lecz nie numerowanymi i~nie umieszczanymi w~spisie treści.}.
 
 \chapter{Weryfikacja i testy systemu}
-
+%akapit o środowisku uruchomieniowym i jego wymaganiach
+%coś o tym jak jest to testowane
+%tabela testów i zrzut ekranu z wynikami
 
 \chapter{Podsumowanie i wnioski}
 \section{Ocena realizacji celu pracy}
 
-\section{Możliwości dalszego rozwoju}
+\section{Ograniczenia i możliwości dalszego rozwoju}
 \label{sec:mozliwosci-dalszego-rozwoju}
 %jak dodać usuwanie pracownika - flaga isActive i tabela z historią
+%rozszerzenie aplikacji do wielu klientów i przejście do postgresql
+%klient mobilny czy webowy
 
+%można zastanowić się nad tym, czy rozwój apki nie jest jej ograniczeniem - tzn. czy nie warto byłoby po prostu przejść na gotowe rozwiązanie, które jest większe
 
 Zgodnie z założeniami stworzono klasę ułatwiającą tworzenie dokumentów spełniających wymagania przedstawione w~\cite{wymagania}\footnote{Obecna wersja spełnia wymagania opisane w~\cite{wymagania-100}.}. Ostateczna implementacja zawiera niecałe trzysta linii kodu źródłowego\footnote{Obecna wersja ma znacznie więcej linii kodu.}, co świadczy o zwięzłości klasy. Zastosowanie komentarzy znacznie poprawia czytelność. Z~perspektywy piszącego, odpowiednio użyta klasa zapewnia, że tekst spełnia wymagania uczelni stawiane pracy dyplomowej.\footnote{\label{not:bibTeX}W~pierwotnej wersji tej pracy użyto środowiska literatury {\tt thebibliography}. Obecnie zdecydowanie nie rekomenduje się takiego sposobu tworzenia bibliografii. Natomiast, bardzo zalecane jest użycie programu Bib\TeX{} i~stylu bibliograficznego {\tt SGGW-thesis.bst}. Ułatwia to tworzenie literatury. Zostało to opisane w~Dodatku~\ref{sec:dod:dodatek}, rozdział~\ref{sec:dod:bibliografia}. Można skorzystać z~przykładów różnych pozycji literatury z~pliku {\tt SGGW-thesis.bib}.}
 
