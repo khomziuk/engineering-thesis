@@ -109,24 +109,28 @@ Celem pracy jest zaprojektowanie i implementacja jednoosobowej aplikacji desktop
 %Porównanie monolit vs klient-serwer vs mikroserwisy (rozproszone systemy o wysokim ruchu, ale dla małej przychodni komplikuje wdrożenie i jest to zbędne)
 
 \section{Wzorce architektoniczne warstwy prezentacji}
+\label{sec:wzorce-arch-prezentacji}
 %porównanie MVVM vs MVC / code behind itp.
 
 
 \chapter{Analiza wymagań i projekt systemu}
 
 \section{Specyfikacja placówki i założenia systemu}
+\label{sec:analiza-specyfikacja}
 Przychodnia medyczna podlega wymogom prawa dotyczącym jej funkcjonowania. Te najistotniejsze dla działania aplikacji to:
 \begin{itemize}
   \item ,,świadczeniodawca zapewnia dostępność do świadczeń lekarza podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 1]{rozporzadzenie_poz},
   \item ,,świadczeniodawca zapewnia dostępność do świadczeń pielęgniarki podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 2]{rozporzadzenie_poz}.
 \end{itemize}
-Oznacza to, że wypełnienie grafiku dla personelu lekarskiego oraz pielęgniarskiego jest kluczowe. W ramach programu założono również, że w godzinach otwarcia placówki konieczna jest obecność pracownika rejestracji.
+Oznacza to, że wypełnienie grafiku dla personelu lekarskiego oraz pielęgniarskiego jest wymogiem formalnym. Ze względu na organizację pracy w przychodni, w której personel pielęgniarski obsługuje gabinet zabiegowy, w dalszej części pracy oraz w wymaganiach systemu grupę tę określa się jako \textit{personel zabiegowy}. W założeniach systemu przyjęto również, że w godzinach otwarcia placówki konieczna jest obecność pracownika rejestracji.
 
 \section{Wymagania funkcjonalne i niefunkcjonalne}
+\label{sec:analiza-wymagania}
 \subsection{Wymagania funkcjonalne}
+\label{sec:analiza-wymagania-funkcjonalne}
 Do wymagań funkcjonalnych należą:
 \begin{itemize}
-\item dodawanie i edytowanie pracowników z przypisaniem roli (personel lekarski, pielęgniarski albo rejestracji);
+\item dodawanie i edytowanie pracowników z przypisaniem roli (personel lekarski, zabiegowy albo rejestracji);
 \item dodawanie, edytowanie i usuwanie dyżurów pracy konkretnych pracowników w konkretne dni;
 \item możliwość zbiorczego dodania dyżuru pracownika w różne dni danego miesiąca;
 \item miesięczny widok wypełnienia kalendarza z wizualnym zaznaczeniem wypełnienia poszczególnych dni;
@@ -136,6 +140,7 @@ Do wymagań funkcjonalnych należą:
 \end{itemize}
 
 \subsection{Wymagania niefunkcjonalne}
+\label{sec:analiza-wymagania-niefunkcjonalne}
 Wymagania niefunkcjonalne złożone są z:
 \begin{itemize}
 \item działania aplikacji w systemie operacyjnym Windows,
@@ -145,6 +150,7 @@ Wymagania niefunkcjonalne złożone są z:
 \item czytelnego i intuicyjnego interfejsu dla użytkownika,
 \item zapewnienia niezawodności kluczowej logiki biznesowej.
 \end{itemize}
+%może wspomnieć o języku polskim
 
 \section{Przypadki użycia systemu}
 %diagram use case uml
@@ -152,7 +158,7 @@ Wymagania niefunkcjonalne złożone są z:
 \section{Architektura systemu}
 %dodanie grafiki ze schematem architektury klient-serwer: wpf - rest api - ef core - sqlite
 
-\section{Wykrozystane technologie i narzędza}
+\section{Wykorzystane technologie i narzędza}
 %uzasadnienie wyborów danych technologii, krótka charakterystyka .NET 8, ASP.NET Core, EF Core, SQLite, WPF
 
 \section{Projekt bazy danych}
@@ -226,7 +232,7 @@ W końcowej części pliku \texttt{Program.cs} konfigurowana jest kolejność pr
 \section{Warstwa dostępu do danych i migracje}
 Dostęp do bazy danych SQLite zrealizowano w podejściu \textit{Code First} za pomocą Entity Framework Core. Struktura tabel przedstawiona w rozdziale 2 i na rysunku~\ref{fig:erd} wynika bezpośrednio z klas encji utworzonych w folderze \texttt{Data} - klasy \texttt{Employee} oraz \texttt{WorkSlot}.
 
-Klasa \texttt{Employee} odwzorowuje dane pracownika. Zawiera ona identyfikator pracownika \texttt{Id}, pola tekstowe \texttt{Name} oraz \texttt{Color} oznaczone atrybutem \texttt{[Required]}, kolekcję nawigacyjną \texttt{WorkSlots} i rolę pracownika, która jest reprezentowana w klasie przez typ wyliczeniowy \texttt{EmployeeRole} z przypisanymi wartościami całkowitymi widocznymi w tabeli~\ref{tab:employee-role}. Chroni to rekordy przed niespójnością w razie zmiany kolejności elementów w kodzie aplikacji. Każda właściwość referencyjna w klasie \texttt{Employees} posiada ustawioną bezpieczną wartość inicjalizacyjną.
+Klasa \texttt{Employee} odwzorowuje dane pracownika. Zawiera ona identyfikator pracownika \texttt{Id}, właściwości tekstowe \texttt{Name} oraz \texttt{Color} oznaczone atrybutem \texttt{[Required]}, kolekcję nawigacyjną \texttt{WorkSlots} i rolę pracownika, która jest reprezentowana w klasie przez typ wyliczeniowy \texttt{EmployeeRole} z przypisanymi wartościami całkowitymi widocznymi w tabeli~\ref{tab:employee-role}. Chroni to rekordy przed niespójnością w razie zmiany kolejności elementów w kodzie aplikacji. Każda właściwość referencyjna w klasie \texttt{Employees} posiada ustawioną bezpieczną wartość inicjalizacyjną.
 
 \begin{table}[htbp]
   \centering
@@ -342,6 +348,7 @@ private static bool CheckFullCoverage(IEnumerable<WorkSlot> slots)
 \end{lstlisting}
 
 \subsection{Zarządzanie pracownikami}
+\label{sec:serwer-logika-pracownicy}
 Obsługę pracowników w aplikacji serwerowej realizuje \texttt{EmployeeService}. Obejmuje ona operacje tworzenia, odczytu i aktualizacji danych, czyli Create-Read-Update. Zakres zapytań SQL zoptymalizowano przez rozdzielenie odczytu na dwie metody. \texttt{GetEmployeesAsync} zwraca dane wszystkich pracowników lub wyłącznie osoby o podanej roli (filtrowanie nakładane jest przed wykonaniem zapytania), natomiast \texttt{GetEmployeeByIdAsync} zwraca dane wyłącznie pracownika o podanym w parametrze identyfikatorze.
 
 W tej wersji aplikacji celowo zrezygnowano z możliwości usuwania pracowników ze względu na spójność historycznych danych grafiku przy przypisanych do pracownika dyżurach. Program nie gromadzi żadnych wrażliwych danych osobowych, a edycja profilu pracownika jest szybka i bezproblemowa. Możliwość rozbudowy aplikacji o taką funkcjonalność opisana została w podrozdziale~\ref{sec:mozliwosci-dalszego-rozwoju}.
@@ -426,6 +433,7 @@ foreach (var slot in daySlots)
 Miesięczny czas pracy konkretnych osób jest wyliczany przez dwie osobne metody: \texttt{GetEmployeesMonthlyHoursAsync} oraz \texttt{GetEmployeeMonthlyHoursByIdAsync}. Pierwsza z nich zwraca sumy godzin wszystkich pracowników mających dyżury w danym miesiącu, druga natomiast zwraca wynik wyłącznie dla pracownika o podanym w parametrze identyfikatorze, po uprzednim sprawdzeniu jego istnienia metodą \texttt{AnyAsync} - w razie braku jest zwracany \texttt{null}. W przeciwieństwie do stopnia pokrycia wymaganych godzin w grafiku przychodni, statystyki indywidualne sumują pełny czas trwania każdego dyżuru łącznie z godzinami poza otwarciem placówki dla pacjentów, odzwierciedlając rzeczywisty czas pracy każdego pracownika.
 
 \section{Warstwa komunikacji HTTP}
+\label{sec:serwer-komunikacja}
 Interfejs REST API aplikacji serwerowej zrealizowano za pomocą czterech cienkich kontrolerów: \texttt{CalendarController}, \texttt{EmployeesController}, \texttt{WorkSlotsController} oraz \texttt{StatisticsController}. Wszystkie klasy dziedziczą po \texttt{ControllerBase} udostępniającej metody zwracające odpowiedzi HTTP. Bazowy adres endpointów określony jest przez atrybut \texttt{[Route("api/[controller]")]}, który automatycznie tworzy prefiks ścieżki na podstawie nazwy klasy z pominięciem przyrostka \texttt{Controller}. Kontrolery nie zawierają logiki biznesowej ani bloków \texttt{try/catch} - odpowiadają wyłącznie za routing, wstępną walidację parametrów żądania, wywołanie serwisu i zmapowanie wyniku na odpowiedni kod statusu HTTP. Przechwytywaniem wyjątków rzucanych przez serwisy zajmuje się globalny moduł obsługi wyjątków opisany w podrozdziale~\ref{sec:obsluga-wyjatkow}.
 
 Pierwszy etap walidacji danych wejściowych odbywa się na poziomie parametrów kontrolerów - jeszcze przed wywołaniem serwisów. Atrybut \texttt{[ApiController]} automatycznie zwraca odpowiedź \texttt{400 Bad Request}, jeśli parametry nie spełniają ograniczeń określonych przez następujące atrybuty:
@@ -563,33 +571,360 @@ które wykorzystywane są do tworzenia strony tytułowej. Opisywana klasa rozsze
 \end{enumerate}
 które wykorzystywane są w komendzie \verb|\maketitle| opisanej w podrozdziale~\ref{sec:maketitle}.
 
-\section{Implementacja dodatkowych komend}
-\label{sec:implementacja-dodatkowych}
-Klasa {\tt SGGW-thesis} pozwala na generowanie standardowych stron wymaganych\linebreak w~pracy dyplomowej przez SGGW poprzez implementację komend:
-\begin{enumerate}[label=\alph*.,itemsep=0pt]
-\item{\verb|\statementpage| -- trzecia strona dokumentu zawierająca oświadczenia,}
-\item{\verb|\abstractpage| -- piąta strona dokumentu zawierająca streszczenia,}
-\item{\verb|\twoppage| -- opcjonalna strona druga dla prac dwuosobowych,}
-\item{\verb|\threeppage| -- opcjonalna strona druga dla prac trzyosobowych,}
-\item{\verb|\beforelastpage| -- przedostatnia strona.}
-\end{enumerate}
-W powyższych komendach pionowe rozmieszczenie elementów zostało osiągnięte poprzez wykorzystanie \verb|\vfill|, które wypełnia miejsce użycia pustą przestrzenią równomiernie
-dla każdego użycia na danej stronie. Wykropkowane miejsca na ręczny podpis są zrealizowane za pomocą \verb|\dotfill|. Dodatkowo \verb|\statementpage| wykorzystuje wspomniane
-wcześniej sprawdzenie \verb|\if@multip| do wybrania odpowiedniej wersji tekstu.
-
 
 \chapter{Aplikacja kliencka}
-\section{Struktura projektu i konfiguracja uruchomieniowa}
 
-\section{Warstwa komunikacji z serwerem}
+\section{Struktura projektu i konfiguracja uruchomieniowa}
+\label{sec:klient-struktura}
+Aplikacja kliencka \texttt{StaffCalendar} została zaimplementowana w technologii WPF z .NET~8 zgodnie ze wzorcem architektonicznym MVVM, który został dokładniej przedstawiony w podrozdziale~\ref{sec:wzorce-arch-prezentacji}. Struktura projektu została uporządkowana według konkretnych odpowiedzialności opisanych w tabeli~\ref{tab:client-structure}. W warstwie danych rozdzielono główne modele domenowe \texttt{Employee} oraz \texttt{WorkSlot} w folderze \texttt{Models} od obiektów transferu danych w folderze \texttt{DTOs}. Modele reprezentują główne zasoby zarządzane w aplikacji i są przesyłane dwukierunkowo podczas odczytu oraz zapisu, natomiast struktury obiektów transferu danych służą wyłącznie do odbioru z serwera informacji na potrzeby siatki kalendarza, formularza dyżuru i statystyk. W katalogu głównym projektu umieszczono punkt wejścia aplikacji w plikach \texttt{App.xaml} i \texttt{App.xaml.cs}, klasę inicjalizującą \texttt{Bootstrapper.cs}, główne okno \texttt{MainWindow.xaml} oraz plik konfiguracyjny \texttt{appsettings.json}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Struktura katalogów i~podział odpowiedzialności w~projekcie \texttt{StaffCalendar}}
+  \label{tab:client-structure}
+  \begin{tabular}{l >{\raggedright\arraybackslash}p{0.68\textwidth}}
+    \toprule
+    Katalog & Rola w~aplikacji klienckiej \\
+    \midrule
+    \texttt{Behaviors} & Rozszerzanie zachowania kontrolek XAML bez dodatkowej logiki w~\textit{code-behind} \\
+    \texttt{Converters} & Konwersja wartości różnego typu na potrzeby wiązań danych w XAML \\
+    \texttt{DTOs} & Obiekty transferu danych odbierane z~API na potrzeby kalendarza, formularza dyżuru i~statystyk \\
+    \texttt{Models} & Modele głównych encji domenowych \\
+    \texttt{Services} & Komunikacja z serwerem i zarządzanie oknami aplikacji \\
+    \texttt{ViewModels} & Logika prezentacji i zarządzanie stanem widoków w klasach ViewModel z podkatalogami komponentów \texttt{Components}, komunikatów \texttt{Messages} oraz podsumowań \texttt{Summaries} \\
+    \texttt{Views} & Definicje okien interfejsu użytkownika w języku XAML \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Domyślny dla WPF mechanizm uruchamiania okna przez atrybut \texttt{StartupUri} w pliku \texttt{App.xaml} zastąpiono nadpisaniem metody \texttt{OnStartup} w klasie \texttt{App}, która tworzy instancję klasy \texttt{Bootstrapper} i wywołuje jej metodę \texttt{Run}. Klasa \texttt{Bootstrapper} pełni rolę punktu kompozycji dla aplikacji klienckiej, ponieważ odpowiada za przygotowanie środowiska uruchomieniowego oraz za ręczne utworzenie i wstrzyknięcie zależności. Ze względu na niewielką liczbę serwisów po stronie klienta zdecydowano o rezygnacji z osobnego kontenera odpowiedzialnego za wstrzykiwanie zależności, dzięki czemu poprawność powiązań konstruktorów jest weryfikowana już na etapie kompilacji. Kluczowy fragment inicjalizacji aplikacji klienckiej, w którym konfigurowany jest klient HTTP oraz wstrzykiwane są zależności, przedstawiono w listingu~\ref{lst:client-bootstrapper}.
+
+\begin{lstlisting}[float=htbp, caption={Konfiguracja współdzielonego klienta HTTP i~zależności w~metodzie \texttt{Run} klasy \texttt{Bootstrapper}}, label={lst:client-bootstrapper}]
+var httpHandler = new SocketsHttpHandler
+{
+    PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+};
+
+var sharedHttpClient = new HttpClient(httpHandler)
+{
+    BaseAddress = baseUri,
+    Timeout = TimeSpan.FromSeconds(15)
+};
+
+IEmployeeService employeeService =
+    new EmployeeApiService(sharedHttpClient);
+IStatisticsService statisticsService =
+    new StatisticsApiService(sharedHttpClient);
+ICalendarService calendarService =
+    new CalendarApiService(sharedHttpClient);
+IWorkSlotService workSlotService =
+    new WorkSlotApiService(sharedHttpClient);
+
+var mainViewModel = new MainViewModel(
+    _windowService, employeeService, statisticsService,
+    calendarService, workSlotService,
+    WeakReferenceMessenger.Default, TimeProvider.System);
+
+_windowService.ShowMainWindow(mainViewModel);
+\end{lstlisting}
+
+W pierwszym kroku metoda \texttt{Run} ustawia polską kulturę regionalną \texttt{pl-PL} dla bieżącego wątku interfejsu oraz, za pomocą właściwości klasy \texttt{CultureInfo}, jako domyślną dla nowo tworzonych wątków, co gwarantuje spójne formatowanie dat, nazw miesięcy i tekstów również w operacjach asynchronicznych. W kolejnym etapie \texttt{ConfigurationBuilder} wczytuje wymagany plik \texttt{appsettings.json} z adresem serwera. Poprawność adresu weryfikowana jest metodą \texttt{Uri.TryCreate} przed wyświetleniem interfejsu -- brak lub nieprawidłowy format konfiguracji powoduje natychmiastowe zgłoszenie wyjątku \texttt{InvalidOperationException} i przerwanie inicjalizacji aplikacji.
+
+Do komunikacji z serwerem tworzona jest pojedyncza, współdzielona instancja \texttt{HttpClient} z limitem czasu żądania określonym na 15 sekund oraz obiektem \texttt{SocketsHttpHandler} z czasem życia połączeń w puli ustawionym na 2 minuty~\cite{httpclient-guidelines}. Ponowne wykorzystanie jednego klienta zapobiega wyczerpywaniu gniazd sieciowych, a okresowe odświeżanie puli pozwala uwzględnić ewentualne zmiany DNS. Klient HTTP przekazywany jest do wszystkich czterech serwisów komunikacji z serwerem, które razem z serwisem okien \texttt{WindowService}, mechanizmem komunikatów \texttt{WeakReferenceMessenger} z biblioteki \texttt{CommunityToolkit.Mvvm} oraz implementacją abstrakcji czasu \texttt{TimeProvider.System} wstrzykiwane są do \texttt{MainViewModel}. Wstrzyknięcie \texttt{TimeProvider} zamiast bezpośrednich wywołań \texttt{DateTime.Now} wewnątrz kodu pozwala na powtarzalne, niezależne od bieżącej daty testowanie widoku. Na koniec inicjalizacji \texttt{WindowService} wyświetla główne okno aplikacji.
+
+\paragraph{Odwzorowanie wzorca MVVM}
+%dopisać
+
+\section{Warstwa komunikacji z serwerem i zarządzania oknami}
+\label{sec:klient-serwisy}
+Komunikację aplikacji klienckiej z serwerem API oraz zarządzanie oknami interfejsu użytkownika wydzielono do katalogu \texttt{Services}. Każdy z pięciu serwisów udostępniany jest pozostałym warstwom przez dedykowany interfejs, a ich implementacje oznaczone zostały jako zapieczętowane, ponieważ nie przewiduje się ich dalszego dziedziczenia. Taki podział oddziela klasy ViewModel od szczegółów protokołu HTTP oraz konkretnych klas okien. Pozwala to testować logikę prezentacji w izolacji z użyciem obiektów zastępczych bez uruchamiania serwera i interfejsu graficznego. Zestawienie serwisów i ich odpowiedzialności przedstawiono w tabeli~\ref{tab:client-services}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Zestawienie serwisów w~projekcie aplikacji klienckiej \texttt{StaffCalendar}}
+  \label{tab:client-services}
+  \begin{tabular}{l >{\raggedright\arraybackslash}p{0.62\textwidth}}
+    \toprule
+    Serwis & Rola w aplikacji klienckiej \\
+    \midrule
+    \texttt{CalendarApiService} & Pobieranie siatki miesiąca oraz danych dla wybranych dni kalendarza z~\texttt{api/calendar} \\
+    \texttt{EmployeeApiService} & Pobieranie listy i~szczegółów pracowników oraz ich dodawanie i~edycja przez \texttt{api/employees} \\
+    \texttt{StatisticsApiService} & Odczyt miesięcznych statystyk wypełnienia grafiku i~godzin pracy z~\texttt{api/statistics} \\
+    \texttt{WorkSlotApiService} & Zarządzanie dyżurami, pobieranie dostępnych godzin oraz danych minikalendarza przez \texttt{api/workslots} \\
+    \texttt{WindowService} & Tworzenie i~wyświetlanie okien aplikacji, wiązanie \texttt{DataContext} oraz zwalnianie zasobów po zamknięciu \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Cztery serwisy komunikacji HTTP odwzorowują w relacji jeden do jednego podział kontrolerów po stronie serwera \texttt{StaffCalendar.Api}, które opisane zostały w podrozdziale~\ref{sec:serwer-komunikacja}. Pokrywają one łącznie wszystkie 16 udostępnianych endpointów. Każdy z serwisów otrzymuje w konstruktorze współdzieloną instancję \texttt{HttpClient} skonfigurowaną w klasie \texttt{Bootstrapper}. Serializacja żądań i deserializacja odpowiedzi JSON realizowane są za pomocą metod pochodzących z przestrzeni nazw \texttt{System.Net.Http.Json}: \texttt{GetFromJsonAsync}, \texttt{PostAsJsonAsync}, \texttt{PutAsJsonAsync} oraz \texttt{ReadFromJsonAsync}.
+
+W metodach przygotowujących żądania HTTP zadbano o formatowanie parametrów niezależne od ustawień regionalnych aplikacji. Daty zapisywane są z użyciem \texttt{CultureInfo.InvariantCulture} w formacie \texttt{yyyy-MM-dd}, a godziny w stałym formacie \texttt{hh:mm:ss}. Dodatkowo w \texttt{CalendarApiService} metoda pobierająca dane \texttt{GetDaysCalendarAsync} zwraca pustą listę już na początku wywołania, jeśli przekazana kolekcja dat jest pusta, co eliminuje zbędne zapytanie odrzucane przez walidację serwera.
+
+Obsługę odpowiedzi HTTP zróżnicowano w zależności od charakteru operacji, co zostało zilustrowane na przykładzie wybranych metod klasy \texttt{EmployeeApiService} w listingu~\ref{lst:client-api-service}. W operacjach odczytu kolekcji i obiektów transferu danych zastosowano bezpieczne wartości domyślne w przypadku pustej odpowiedzi. Z kolei metody pobierające pojedynczy zasób po identyfikatorze, np. \texttt{GetEmployeeByIdAsync}, jawnie sprawdzają kod \texttt{404 Not Found} i zwracają wówczas \texttt{null}. Pozwala to odróżnić brak rekordu od błędu komunikacji. W pozostałych przypadkach wywołanie metod \texttt{EnsureSuccessStatusCode} oraz \texttt{GetFromJsonAsync} w serwisach sygnalizuje błąd HTTP wyjątkiem \texttt{HttpRequestException}, a każdy obiekt \texttt{HttpResponseMessage} jest zwalniany po zakończeniu operacji instrukcją \texttt{using}, dzięki czemu nie dochodzi do blokowania połączeń w puli. W metodzie \texttt{CreateEmployeeAsync} dodano także sprawdzenie niepustości zdeserializowanego obiektu pracownika zwracanego po poprawnym zapisie.
+
+\begin{lstlisting}[float=htbp, caption={Obsługa operacji zapisu i~odczytu pojedynczego zasobu w~klasie \texttt{EmployeeApiService}}, label={lst:client-api-service}]
+public async Task<Employee> CreateEmployeeAsync(Employee employee)
+{
+    using var response =
+        await _httpClient.PostAsJsonAsync("api/employees", employee);
+    response.EnsureSuccessStatusCode();
+    var createdEmployee =
+        await response.Content.ReadFromJsonAsync<Employee>();
+
+    if (createdEmployee is null)
+    {
+        throw new InvalidOperationException(
+            "API returned a success status, " +
+            "but the employee data was empty.");
+    }
+
+    return createdEmployee;
+}
+
+public async Task<Employee?> GetEmployeeByIdAsync(int id)
+{
+    using var response =
+        await _httpClient.GetAsync($"api/employees/{id}");
+
+    if (response.StatusCode == HttpStatusCode.NotFound)
+    {
+        return null;
+    }
+
+    response.EnsureSuccessStatusCode();
+    return await response.Content.ReadFromJsonAsync<Employee>();
+}
+\end{lstlisting}
+
+Piąty komponent warstwy serwisów -- \texttt{WindowService} -- odpowiada za tworzenie konkretnych okien XAML, przypisywanie przekazanego obiektu ViewModel do właściwości \texttt{DataContext} oraz zarządzanie cyklem ich życia. Główne okno aplikacji otwierane jest niemodalnie metodą \texttt{Show}, natomiast pozostałe pięć widoków -- dodawanie i szczegóły pracownika, szczegóły dnia, edycja oraz potwierdzenie usunięcia dyżuru -- uruchamianych jest jako okna modalne przez \texttt{ShowDialog}.
+
+Istotnym elementem implementacji \texttt{WindowService} jest bezpieczne zamykanie okien inicjowane z poziomu ViewModelu oraz zwalnianie zasobów po zamknięciu widoku, co pokazano na przykładzie metody \texttt{ShowAddEmployee} w~listingu~\ref{lst:client-window-service}. Klasa ViewModel nie posiada referencji do okna WPF -- udostępnia jedynie zdarzenie \texttt{RequestClose}. Serwis dodaje do niego subskrypcję lokalnej funkcji ustawiającej \texttt{DialogResult} lub wywołującej \texttt{Close} w przypadku edycji dyżuru, a w zdarzeniu \texttt{window.Closed} odłącza subskrypcję i wywołuje metodę \texttt{Dispose} na klasach ViewModel implementujących \texttt{IDisposable}. Zapobiega to wyciekom pamięci oraz dalszemu reagowaniu zamkniętych okien na komunikaty wysyłane przez \texttt{WeakReferenceMessenger}.
+
+\begin{lstlisting}[float=htbp, caption={Zarządzanie cyklem życia okna dialogowego i~subskrypcjami w~metodzie \texttt{ShowAddEmployee} klasy \texttt{WindowService}}, label={lst:client-window-service}]
+public bool? ShowAddEmployee(EmployeeDetailsViewModel vm)
+{
+    var window = new AddEmployeeWindow { DataContext = vm };
+
+    void OnRequestClose(bool? dialogResult)
+        => window.DialogResult = dialogResult;
+    vm.RequestClose += OnRequestClose;
+
+    window.Closed += (_, _) =>
+    {
+        vm.RequestClose -= OnRequestClose;
+        vm.Dispose();
+    };
+
+    return window.ShowDialog();
+}
+\end{lstlisting}
 
 \section{Warstwa logiki prezentacji}
-%zrzuty ekranów kluczowych widoków
-%prosty schemat przepływu danych
+\label{sec:klient-logika-prezentacji}
+
+\subsection{Klasy ViewModel}
+\label{sec:klient-klasy-viewmodel}
+Logikę prezentacji oraz zarządzanie stanem interfejsu użytkownika zaimplementowano w pięciu zapieczętowanych klasach ViewModel znajdujących się w folderze \texttt{ViewModels}, a ich zestawienie przedstawiono w tabeli~\ref{tab:client-viewmodels}. Cztery z nich dziedziczą po klasie \texttt{ObservableObject} z biblioteki \texttt{CommunityToolkit.Mvvm}, która implementuje interfejs \texttt{INotifyPropertyChanged} i dostarcza metodę \texttt{SetProperty}, odpowiedzialną za powiadomianie widoku XAML o zmianie wartości konkretnych właściwości. Interakcje użytkownika obsługiwane są za pomocą komend \texttt{RelayCommand} i \texttt{AsyncRelayCommand} powiązanych z predykatami \texttt{CanExecute}, które automatycznie blokują przyciski formularzy do momentu spełnienia zadeklarowanych warunków. Wyjątkiem jest uproszczony \texttt{ConfirmDeleteWorkSlotViewModel}, który nie posiada właściwości o zmiennych wartościach wiązanych z widokiem, lecz jedynie komendy potwierdzenia i anulowania operacji.
+
+Trzy klasy, które subskrybują zdarzenia lub komunikaty -- \texttt{MainViewModel}, \texttt{DayDetailsViewModel} i \texttt{EmployeeDetailsViewModel} -- implementują interfejs \texttt{IDisposable}, co pozwala serwisowi \texttt{WindowService} zwolnić ich subskrypcje w momencie zamknięcia okna. Wszystkie asynchroniczne wywołania serwisów API w tej warstwie zabezpieczono blokami \texttt{try/catch} zapisującymi komunikaty błędów do strumienia diagnostycznego \texttt{Debug.WriteLine}. Aplikacja dzięki temu jest chroniona przed niekontrolowanym zamknięciem przy niepowodzeniu żądania.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Zestawienie klas ViewModel w~projekcie aplikacji klienckiej \texttt{StaffCalendar}}
+  \label{tab:client-viewmodels}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.44\textwidth} >{\raggedright\arraybackslash}p{0.52\textwidth} @{}}
+    \toprule
+    Klasa ViewModel & Rola w~aplikacji klienckiej \\
+    \midrule
+    \texttt{MainViewModel} & Zarządzanie głównym widokiem miesiąca, nawigacją, filtrowaniem ról, listą pracowników i~statystykami \\
+    \texttt{DayDetailsViewModel} & Prezentacja osi czasu wybranego dnia oraz formularz zbiorczego dodawania dyżurów z~minikalendarzem \\
+    \texttt{EmployeeDetailsViewModel} & Dodawanie nowego pracownika oraz podgląd i~edycja danych istniejącego pracownika razem z~listą jego dyżurów \\
+    \texttt{EditWorkSlotViewModel} & Edycja godzin pojedynczego dyżuru oraz wywołanie jego usuwania \\
+    \texttt{ConfirmDeleteWorkSlotViewModel} & Obsługa okna potwierdzenia usunięcia wybranego dyżuru \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{MainViewModel}
+Centralną klasą warstwy prezentacji jest \texttt{MainViewModel}. Zarządza ona widokiem głównego kalendarza miesięcznego. W konstruktorze ustala bieżący miesiąc i rok za pomocą wstrzykniętej abstrakcji \texttt{TimeProvider}, ustawia domyślny filtr roli na personel lekarski oraz inicjalizuje stałą, 42-elementową kolekcję \texttt{DayDisplays}, odpowiadającą sześciotygodniowej siatce kalendarza. Przy zmianie miesiąca lub roli nie są tworzone nowe obiekty dni, lecz aktualizowany jest stan istniejących już instancji -- pozwala to ograniczyć zbędną przebudowę elementów interfejsu. Liczba widocznych wierszy siatki kalendarza, przyjmująca wartość od 4 do 6, sterowana jest właściwością \texttt{WeekCount} zwracaną przez serwer.
+
+Lista pracowników w panelu bocznym głównego okna udostępniana jest przez widok kolekcji \texttt{ICollectionView}, który dynamicznie filtruje pozycje według aktywnej roli \texttt{DisplayedRole} oraz sortuje je malejąco według liczby godzin pracy w miesiącu, a następnie alfabetycznie po nazwie pracownika. Na jego podstawie aktualizowana jest flaga \texttt{IsCurrentRoleEmpty}, pozwalająca wyświetlić komunikat o braku pracowników w danej roli. Komendy nawigacji między miesiącami \texttt{PreviousMonthCommand} i \texttt{NextMonthCommand} skonfigurowano z opcją \texttt{AllowConcurrentExecutions}, która zapewnia płynną zmianę miesięcy bez blokowania przycisków nawigacji podczas lokalnych zapytań HTTP, zgodnie z założeniem jednostanowiskowej pracy z podrozdziału~\ref{sec:analiza-wymagania-niefunkcjonalne}.
+
+Podczas inicjalizacji metoda \texttt{InitializeAsync} zachowuje wymaganą kolejność ładowania danych. W pierwszym kroku pobierana jest pełna lista pracowników za pomocą metody \texttt{LoadEmployeesAsync}, ponieważ podsumowania dni wymagają mapowania identyfikatorów pracowników na przypisane im nazwy i kolory. Następnie równolegle z użyciem \texttt{Task.WhenAll} wywoływane jest pobranie danych dla siatki miesiąca, miesięcznych godzin pracowników oraz statystyk. Kod został zoptymalizowany pod względem aktualizacji obiektów, co można zobaczyć na przykładzie metody \texttt{RefreshAfterWorkSlotChangeAsync} widocznej w listingu~\ref{lst:client-main-refresh}. Po otrzymaniu komunikatu o dodaniu, edycji lub usunięciu dyżuru wykonywane jest wybiórcze i równoległe odświeżenie widoku. Zamiast przeładowania całego miesiąca pobierane są dane wyłącznie dla zmodyfikowanych dat za pomocą metody \texttt{GetDaysCalendarAsync}, aktualizowana jest suma godzin jednego pracownika oraz przeliczane są statystyki aktywnej roli.
+
+\begin{lstlisting}[float=htbp, caption={Wybiórcze i~równoległe odświeżanie widoku kalendarza po zmianie dyżuru w~klasie \texttt{MainViewModel}}, label={lst:client-main-refresh}]
+private async Task RefreshAfterWorkSlotChangeAsync(
+    int employeeId, IReadOnlyList<DateTime> dates)
+{
+    await Task.WhenAll(
+        UpdateDaySummaryAsync(dates),
+        UpdateMonthlyHoursForEmployeeAsync(employeeId),
+        UpdateStatisticsAsync());
+}
+
+private async Task UpdateDaySummaryAsync(
+    IReadOnlyList<DateTime> dates)
+{
+    try
+    {
+        var calendarDays = await _calendarService
+            .GetDaysCalendarAsync(dates, DisplayedRole);
+
+        foreach (var dayDto in calendarDays)
+        {
+            var dayDisplay = DayDisplays.FirstOrDefault(
+                d => d.Date?.Date == dayDto.Date.Date);
+            if (dayDisplay != null)
+            {
+                dayDisplay.Summary.UpdateFromDto(
+                    dayDto.Employees, Employees);
+                dayDisplay.SetCoverage(dayDto.IsFullyCovered);
+            }
+        }
+    }
+    catch (Exception ex)
+    {
+        Debug.WriteLine(
+            $"Failed to update days summary from API: {ex.Message}");
+    }
+}
+\end{lstlisting}
+
+\paragraph{DayDetailsViewModel}
+Klasa \texttt{DayDetailsViewModel} obsługuje modalne okno szczegółów wybranego dnia oraz formularz zbiorczego dodawania dyżurów. W konstruktorze filtruje przekazaną listę pracowników do aktywnej roli \texttt{DisplayedRole}, a metoda \texttt{InitializeAsync} uruchamia równolegle za pomocą \texttt{Task.WhenAll} trzy niezależne zapytania: pobranie dyżurów dnia, inicjalizację minikalendarza oraz załadowanie dostępnych godzin.
+
+Wizualizacja dziennego harmonogramu na osi czasu jest przygotowywana przez metodę \texttt{LoadWorkSlots} widoczną w listingu~\ref{lst:client-timeline-layout}. Wywoływana jest ona po załadowaniu danych oraz przy każdej zmianie szerokości obszaru roboczego \texttt{CanvasWidth}, której wartość jest przekazywana z widoku przy zmianie rozmiaru okna -- szczegóły są opisane w podrozdziale~\ref{sec:klient-widoki}. Na podstawie stałego przedziału widocznego dnia, to znaczy godzin od 07:30 do 18:30, czyli łącznie 660 minut, metoda grupuje dyżury według pracowników i wyznacza proporcjonalne przesunięcie początkowe \texttt{StartOffset} oraz szerokość \texttt{Width} każdego bloku w pikselach bez odwoływania się do konkretnych kontrolek WPF. Umożliwia to bezpośrednią weryfikację obliczeń związanych z osią czasu w testach jednostkowych.
+
+\begin{lstlisting}[float=htbp, caption={Przeliczanie położenia i~szerokości bloków dyżurów na osi czasu w~metodzie \texttt{LoadWorkSlots} klasy \texttt{DayDetailsViewModel}}, label={lst:client-timeline-layout}]
+private void LoadWorkSlots()
+{
+    EmployeeDisplays.Clear();
+    var totalMinutes = (VisibleDayEnd - VisibleDayStart).TotalMinutes;
+
+    foreach (var group in WorkSlots.GroupBy(ws => ws.Employee))
+    {
+        if (group.Key is not Employee employee
+            || employee.Role != DisplayedRole)
+            continue;
+
+        var display = new EmployeeSlotsDisplay
+        {
+            EmployeeName = employee.Name
+        };
+
+        foreach (var slot in group)
+        {
+            var startMinutes =
+                (slot.StartHour - VisibleDayStart).TotalMinutes;
+            var endMinutes =
+                (slot.EndHour - VisibleDayStart).TotalMinutes;
+            var startOffset = (startMinutes / totalMinutes) * CanvasWidth;
+            var width =
+                ((endMinutes - startMinutes) / totalMinutes) * CanvasWidth;
+
+            display.Slots.Add(new WorkSlotDisplay
+            {
+                WorkSlot = slot,
+                EmployeeName = employee.Name,
+                Width = width,
+                StartOffset = startOffset,
+                Color = employee.Color
+            });
+        }
+        EmployeeDisplays.Add(display);
+    }
+}
+\end{lstlisting}
+
+Formularz dodawania dyżuru działa reaktywnie. Każda zmiana pracownika lub wybranych godzin wywołuje metodę \texttt{RefreshAvailabilityAndConflictsAsync}, która pobiera z serwera aktualne listy dozwolonych godzin i zeruje dotychczasowe wybory, jeśli stały się niedostępne. Następnie aktualizowany jest stan ewentualnych kolizji dyżurów na wszystkich dniach minikalendarza. W celu uniknięcia nadmiarowych żądań podczas czyszczenia formularza metodą \texttt{Reset} zastosowano flagę ochronną \texttt{\_isResetting} w bloku \texttt{try/finally}. Dzięki niej kolejne zerowania właściwości nie uruchamiają zapytań pośrednich, a pojedyncze odświeżenie wykonywane jest dopiero na końcu operacji. Metoda \texttt{SaveAsync} zbiera wszystkie zaznaczone w minikalendarzu dni robocze z bieżącego miesiąca i wysyła zbiorcze żądanie utworzenia dyżurów. Dopisuje również do bieżącego widoku wpisy powiązane z otwartym dniem, wysyła komunikat \texttt{WorkSlotCreatedMessage} -- dokładniej opisany w podrozdziale~\ref{sec:klient-wiadomosci} -- i resetuje formularz.
+
+\paragraph{EmployeeDetailsViewModel}
+Dodawanie pracownika oraz podgląd i edycję jego danych połączono w jednej klasie z dwoma przeciążonymi konstruktorami. Rozwiązanie to realizuje zasadę \textit{Don't Repeat Yourself}, eliminując powielanie kodu logiki walidacji i komunikacji z serwerem kosztem częściowego osłabienia zasady pojedynczej odpowiedzialności -- \textit{Single Responsibility Principle}. Pierwszy konstruktor odpowiada za dodawanie nowego pracownika z właściwością \texttt{Id} równą 0 -- bez przypisanego jeszcze konkretnego identyfikatora -- oraz inicjalizuje domyślny kolor dla pracownika i komendę czyszczenia formularza. Drugi natomiast przygotowuje widok szczegółów istniejącego pracownika oraz rejestruje subskrypcje komunikatów o zmianach dyżurów, filtrując je po jego identyfikatorze. Za załadowanie dyżurów z bieżącego miesiąca, pogrupowanych według dat w kolekcji \texttt{MonthSlots}, odpowiada prywatna metoda \texttt{LoadEmployeeMonthSlotsAsync}, wywoływana podczas inicjalizacji przez \texttt{InitializeAsync} oraz w reakcji na komunikaty o zmianach dyżurów tego pracownika.
+
+W trybie edycji danych zmiany wprowadzane są na izolowanej kopii roboczej -- obiekcie \texttt{TempEmployee} będącym instancją klasy \texttt{EditableEmployee}. Efektem tego jest brak modyfikacji oryginalnego obiektu pracownika, wyświetlanego w głównym oknie oraz widoku szczegółów, przy anulowaniu edycji lub wprowadzeniu niepoprawnych danych. Setter właściwości \texttt{TempEmployee} oraz metoda \texttt{Dispose} dbają o poprawne podpinanie i odpinanie zdarzenia \texttt{PropertyChanged}, które odświeża stan komendy zapisu. Predykat \texttt{CanSave} w trybie edycji wymaga spełnienia walidacji -- niepustej właściwości \texttt{Name} o długości do 100 znaków oraz wybranej roli -- i wprowadzenia faktycznej zmiany względem stanu pierwotnego. Po zapisaniu zmian żądaniem \texttt{PUT} metoda \texttt{SaveAsync} ponownie pobiera rekord z serwera za pomocą \texttt{GetEmployeeByIdAsync}. Pozwala to na dokładne odzwierciedlenie normalizacji danych zachodzącej po stronie serwera, opisanej w podrozdziale~\ref{sec:serwer-logika-pracownicy}. Następnie aktualizowany jest tytuł okna i wysyłany komunikat \texttt{EmployeeUpdatedMessage}.
+
+\paragraph{EditWorkSlotViewModel i ConfirmDeleteWorkSlotViewModel}
+Edycja pojedynczego dyżuru jest obsługiwana przez \texttt{EditWorkSlotViewModel}. Aby pola wyboru godzin wyświetlały poprawne wartości jeszcze przed zakończeniem asynchronicznej inicjalizacji, w konstruktorze wstępnie wypełniane są listy \texttt{StartTimes} i \texttt{EndTimes} aktualnymi godzinami dyżuru. Podczas pobierania dostępnych godzin z serwera przekazywany jest identyfikator edytowanego wpisu jako parametr \texttt{excludedSlotId} w celu wykluczenia kolizji dyżuru z samym sobą. Flaga \texttt{\_isLoadingHours}, zwalniana w bloku \texttt{finally}, blokuje komendę zapisu na czas odświeżania danych. Oprócz tego predykat \texttt{CanSave} waliduje, czy nowy przedział różni się od pierwotnego oraz mieści się w dozwolonych listach godzin.
+
+Z okna edycji dyżuru wywoływana jest również komenda usuwania, otwierająca modalne okno obsługiwane przez klasę \texttt{ConfirmDeleteWorkSlotViewModel}. Głównym zadaniem tej klasy jest obsługa potwierdzenia oraz usunięcie wybranego wpisu za pomocą metody \texttt{DeleteWorkSlotAsync}. Wysyła ona komunikat \texttt{WorkSlotDeletedMessage} i wywołuje zdarzenie \texttt{RequestClose} z wartością \texttt{true}, co zamyka okno z potwierdzeniem usunięcia. Po otrzymaniu tego wyniku klasa \texttt{EditWorkSlotViewModel} automatycznie zamyka także nadrzędne okno edycji nieistniejącego już dyżuru.
+
+\subsection{Komponenty prezentacji i podsumowania}
+\label{sec:klient-komponenty}
+Główne modele domenowe \texttt{Employee} oraz \texttt{WorkSlot} nie powinny być obciążane danymi potrzebnymi wyłącznie warstwie interfejsu, takimi jak etykiety tekstowe lub współrzędne na osi czasu. Z tego powodu wydzielone zostały pomocnicze klasy służące do prezentacji -- znajdują się one w podkatalogach \texttt{Components} i \texttt{Summaries}. Wszystkie osiem klas zostało oznaczonych jako zapieczętowane. Ich zestawienie przedstawiono w tabeli~\ref{tab:client-components}. Część z nich zmienia swój stan i dziedziczy po \texttt{ObservableObject} -- należą do nich \texttt{DayDisplay}, \texttt{EditableEmployee}, \texttt{EmployeeDisplay}, \texttt{MiniCalendarDay} oraz \texttt{DaySummary}. Pozostałe trzy klasy -- \texttt{EmployeeSlotsDisplay}, \texttt{WorkSlotDisplay} oraz \texttt{EmployeeSlotSummary} -- nie dziedziczą po \texttt{ObservableObject}, ponieważ nie wymagają powiadomiania widoku o dynamicznych zmianach pojedynczych właściwości. Wszystkie trzy korzystają z akcesora \texttt{init}, a ostatnie dwie również z modyfikatora \texttt{required}, i tworzone są na nowo przy każdym odświeżeniu widoku.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Zestawienie komponentów prezentacji i~klas podsumowań w~projekcie \texttt{StaffCalendar}}
+  \label{tab:client-components}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.31\textwidth} >{\raggedright\arraybackslash}p{0.65\textwidth} @{}}
+    \toprule
+    Klasa & Rola w~aplikacji klienckiej \\
+    \midrule
+    \texttt{DayDisplay} & Reprezentacja pojedynczej komórki siatki miesiąca z~datą, flagami stanu dnia i~obiektem \texttt{DaySummary} \\
+    \texttt{EditableEmployee} & Izolowana kopia robocza danych pracownika wykorzystywana w~trybie edycji \\
+    \texttt{EmployeeDisplay} & Reprezentacja modelu \texttt{Employee} z~liczbą i~formatowaniem miesięcznych godzin pracy \\
+    \texttt{EmployeeSlotsDisplay} & Klasa grupująca dyżury według pracownika lub daty \\
+    \texttt{MiniCalendarDay} & Reprezentacja pojedynczego dnia minikalendarza z~obsługą zaznaczania, dni wolnych i~konfliktów godzinowych \\
+    \texttt{WorkSlotDisplay} & Reprezentacja dyżuru ze~sformatowanym przedziałem godzin oraz położeniem i~szerokością na osi czasu \\
+    \texttt{DaySummary} & Zbiorcze podsumowanie dyżurów pojedynczego dnia dla siatki miesiąca z~mechanizmem ograniczania liczby pozycji \\
+    \texttt{EmployeeSlotSummary} & Podsumowanie dyżurów jednego pracownika w~wybranym dniu \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Komponenty prezentacji}
+W podkatalogu \texttt{Components} znajduje się sześć klas przekształcających dane z modeli domenowych i odpowiedzi w postaci obiektów transferu danych z serwera na potrzeby konkretnych widoków aplikacji klienckiej. Klasa \texttt{DayDisplay} odpowiada za pojedynczą komórkę w ramach sześciotygodniowej siatki kalendarza w oknie głównym. Przechowuje ona datę oraz obiekt \texttt{DaySummary}. \texttt{DayDisplay} zawiera również flagi przynależności do bieżącego miesiąca i dnia roboczego oraz flagę pełnego pokrycia godzin pracy przychodni, określoną jako \texttt{IsFullyCovered} -- wyjaśnienie tej reguły znajduje się w podrozdziale~\ref{sec:analiza-specyfikacja}. Aktualizacja stanu obiektu klasy \texttt{DayDisplay} odbywa się za pomocą metod \texttt{SetDay} i \texttt{SetCoverage}, których wykorzystanie pozwala na ponowne użycie tych samych 42 instancji przy zmianie miesiąca lub wyświetlanej roli. Z kolei \texttt{EmployeeDisplay} łączy model \texttt{Employee} z sumą miesięcznych godzin pracy danego pracownika \texttt{MonthlyHours}. Klasa udostępnia również sformatowane właściwości tekstowe \texttt{MonthlyHoursDisplay} i \texttt{MonthlyHoursLabel} odświeżane przy każdej zmianie wartości \texttt{MonthlyHours} oraz metodę \texttt{UpdateEmployee} synchronizującą dane po edycji pracownika.
+
+Klasa \texttt{EditableEmployee} zaprojektowana została na potrzeby formularza edycji pracownika w \texttt{EmployeeDetailsViewModel}. Udostępnia ona statyczną metodę \texttt{FromEmployee}, która tworzy kopię edytowalnych właściwości na podstawie oryginalnego obiektu \texttt{Employee}. W klasie zaimplementowano również metodę \texttt{ToEmployee}, która tworzy obiekt gotowy do wysłania na serwer -- zachowuje pierwotny identyfikator pracownika oraz przycina białe znaki we właściwości \texttt{Name} metodą \texttt{Trim}.
+
+Klasa \texttt{WorkSlotDisplay} reprezentuje pojedynczy dyżur z danymi potrzebnymi do jego wyświetlenia: sformatowanym przedziałem godzin \texttt{DisplayTime}, kolorem oraz wyliczonym przesunięciem początkowym \texttt{StartOffset} i szerokością \texttt{Width} na osi czasu. Z kolei \texttt{EmployeeSlotsDisplay} grupuje kolekcję obiektów \texttt{WorkSlotDisplay} w ramach jednego pracownika na osi czasu w widoku szczegółów dnia lub jednej daty na liście dyżurów w widoku szczegółów pracownika.
+
+Najbardziej rozbudowaną logikę stanu wśród komponentów posiada klasa \texttt{MiniCalendarDay}, której fragment widoczny jest w listingu~\ref{lst:client-minicalendar-day}. Klasa ta obsługuje wybór wielu dat w formularzu dodawania dyżuru. Odpowiada za weryfikację możliwości zaznaczania danych dni. \texttt{MiniCalendarDay} dba o to, aby komórki dni spoza bieżącego miesiąca były całkowicie nieaktywne (w warstwie widoków pozostają one ukryte, służąc jedynie zachowaniu układu siatki, co można zobaczyć w podrozdziale~\ref{sec:klient-widoki}), a dzień główny z flagą \texttt{IsMainDay} był stale zaznaczony i wyłączony z wykrywania kolizji między dyżurami. Oprócz tego setter właściwości \texttt{IsSelected} zabezpiecza przed zaznaczaniem dni niepracujących oraz dni z konfliktem. Wywołanie metody \texttt{ApplyConflictState} przy zmianie pracownika lub wybranych godzin w formularzu aktualizuje flagę \texttt{HasConflict} i powiadamia widok o zmianie zależnych od niej właściwości. Są to: \texttt{CanToggle}, określająca możliwość zaznaczenia danego dnia, oraz \texttt{ConflictTooltip}, zawierająca treść podpowiedzi o kolizji dyżurów. W przypadku wykrycia nakładania się dyżurów automatycznie odznaczany jest wcześniej zaznaczony dzień.
+
+\begin{lstlisting}[float=htbp, caption={Ochrona reguł zaznaczania i~obsługa konfliktów w~komponencie \texttt{MiniCalendarDay}}, label={lst:client-minicalendar-day}]
+public bool CanToggle =>
+    IsInCurrentMonth && !IsMainDay && !HasConflict;
+
+public bool IsSelected
+{
+    get => _isSelected;
+    set
+    {
+        if (!CanToggle || (value && !IsWorkingDay))
+            return;
+
+        SetProperty(ref _isSelected, value);
+    }
+}
+
+public void ApplyConflictState(bool hasConflict)
+{
+    if (!IsInCurrentMonth || IsMainDay)
+        return;
+
+    HasConflict = hasConflict;
+
+    if (hasConflict)
+    {
+        SetProperty(ref _isSelected, false, nameof(IsSelected));
+    }
+}
+\end{lstlisting}
+
+\paragraph{Podsumowania dnia}
+Podkatalog \texttt{Summaries} zawiera dwie współpracujące klasy odpowiedzialne za skróconą prezentację obsady dnia w komórce kalendarza miesięcznego w głównym oknie aplikacji. \texttt{EmployeeSlotSummary} jest klasą pomocniczą przechowującą dane jednego pracownika na potrzeby podsumowania dnia. Obejmuje ona referencję do obiektu \texttt{Employee}, sumę jego godzin pracy w tym dniu, najmniejszy identyfikator jego dyżuru tego dnia \texttt{MinSlotId}, wykorzystywany do ustalania kolejności pracowników w \texttt{DaySummary} przy równej sumie godzin, i sformatowany ciąg znaków z przedziałami godzinowymi \texttt{SlotsText}.
+
+Klasa \texttt{DaySummary} odpowiada za przygotowanie posortowanej i ograniczonej listy pracowników wyświetlanych w komórce pojedynczego dnia. Ze względu na to, że obiekty transferu danych \texttt{CalendarDayEmployeeDto} zwracane przez serwer z danych pracownika zawierają wyłącznie jego identyfikator (bez powielania jego nazwy i koloru w każdej komórce miesiąca), metoda \texttt{UpdateFromDto} dopasowuje je przez słownik do lokalnej kolekcji pracowników i przekazuje pełne obiekty \texttt{Employee} do tworzonych instancji \texttt{EmployeeSlotSummary}. Jeśli identyfikator z odpowiedzi serwera nie występuje w tym słowniku, taki wpis jest bezpiecznie pomijany i nie trafia na wynikową listę podsumowań. Wyniki sortowane są malejąco według liczby godzin, a następnie rosnąco po \texttt{MinSlotId}. Zapewnia to powtarzalną kolejność prezentacji niezależnie od porządku danych wejściowych. Przy większej liczbie pracowników pracujących tego samego dnia w wybranej roli mogłoby dojść do wizualnego przepełnienia komórki siatki kalendarza w głównym oknie aplikacji. W celu zapobiegnięcia temu problemowi zastosowano regułę skracania opartą na stałych \texttt{MaxDisplayedWithoutOverflow} o wartości 2 oraz \texttt{DisplayedWhenOverflowing} o wartości 1. Gdy w danym dniu pracują maksymalnie dwie osoby, właściwość \texttt{DisplayedEmployees} udostępnia wszystkich pracowników, a \texttt{ExtraCount} wynosi 0. Po przekroczeniu dwóch pracowników danego dnia wyświetlana jest wyłącznie pierwsza osoba z listy, natomiast właściwość \texttt{ExtraCount} przekazuje liczbę pozostałych, niewyświetlonych osób, prezentowaną w widoku w formie skróconej etykiety.
+
+\subsection{Komunikacja i synchronizacja stanu}
+\label{sec:klient-wiadomosci}
 
 \section{Konwertery wartości i zachowania XAML}
+%prosty schemat przepływu danych
 
 \section{Widoki aplikacji}
+\label{sec:klient-widoki}
+%zrzuty ekranów kluczowych widoków
 
 \section{Preambuła}
 Dokument \LaTeX-owy rozpoczynany jest preambułą, w której dokonujemy deklaracji m.in. klas, pakietów oraz zmiennych. Aby użyć klasy {\tt SGGW-thesis} należy umieścić komendę
@@ -687,6 +1022,7 @@ funkcjonalności z~klasy \verb|report|\footnote{\label{not:subsubsection}Z~tego 
 %jak dodać usuwanie pracownika - flaga isActive i tabela z historią
 %rozszerzenie aplikacji do wielu klientów i przejście do postgresql
 %klient mobilny czy webowy
+%klient nie prezentuje błędów, więc apka nie zadziała przy wyłączonym serwerze na cicho, ale generlanie nie ma na to szans, a serwer jest gotowy pod implementację tego - pierwszy łatwy update, a poza tym obecna wersja wynika z ograniczeniu zakresu apki i prioretetyzacji
 
 %można zastanowić się nad tym, czy rozwój apki nie jest jej ograniczeniem - tzn. czy nie warto byłoby po prostu przejść na gotowe rozwiązanie, które jest większe
 
