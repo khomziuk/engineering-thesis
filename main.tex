@@ -42,6 +42,7 @@
 \usepackage{marginnote}
 \usepackage[labelformat=simple,labelfont=bf,font=normalsize]{subcaption}\renewcommand\thesubfigure{\alph{subfigure}}
 \usepackage{comment}
+\usepackage{rotating}
 \definecolor{SGGWclrCite}{rgb}{0.00,0.50,0.00}
 \definecolor{SGGWclrURL}{rgb}{0.00,0.00,0.50}
 \definecolor{SGGWclrLink}{rgb}{0.70,0.00,0.00}
@@ -119,8 +120,8 @@ Celem pracy jest zaprojektowanie i implementacja jednoosobowej aplikacji desktop
 \label{sec:analiza-specyfikacja}
 Przychodnia medyczna podlega wymogom prawa dotyczącym jej funkcjonowania. Te najistotniejsze dla działania aplikacji to:
 \begin{itemize}
-  \item ,,świadczeniodawca zapewnia dostępność do świadczeń lekarza podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 1]{rozporzadzenie_poz},
-  \item ,,świadczeniodawca zapewnia dostępność do świadczeń pielęgniarki podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 2]{rozporzadzenie_poz}.
+  \item ,,świadczeniodawca zapewnia dostępność do świadczeń lekarza podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 1]{rozporzadzenie-poz},
+  \item ,,świadczeniodawca zapewnia dostępność do świadczeń pielęgniarki podstawowej opieki zdrowotnej w miejscu ich udzielania od poniedziałku do piątku, w godzinach pomiędzy 8:00 a 18:00, z wyłączeniem dni ustawowo wolnych od pracy, zgodnie z harmonogramem pracy świadczeniodawcy''~\cite[Załącznik nr 2]{rozporzadzenie-poz}.
 \end{itemize}
 Oznacza to, że wypełnienie grafiku dla personelu lekarskiego oraz pielęgniarskiego jest wymogiem formalnym. Ze względu na organizację pracy w przychodni, w której personel pielęgniarski obsługuje gabinet zabiegowy, w dalszej części pracy oraz w wymaganiach systemu grupę tę określa się jako \textit{personel zabiegowy}. W założeniach systemu przyjęto również, że w godzinach otwarcia placówki konieczna jest obecność pracownika rejestracji.
 
@@ -210,7 +211,7 @@ Aplikacja serwerowa \texttt{StaffCalendar.Api} została zaimplementowana w oparc
   \end{tabular}
 \end{table}
 
-Głównym plikiem startowym i konfiguracyjnym aplikacji serwerowej jest plik \texttt{Program.cs}. W pierwszym etapie uruchamiania konfigurowany jest wbudowany kontener wstrzykiwania zależności. Rejestrowane są w nim kontrolery API, dokumentacja \textit{Swagger}, opcja wymuszająca zapis adresów URL małymi literami, mechanizm mapowania błędów na odpowiedzi HTTP oparty na klasie \texttt{ProblemDetails} z biblioteki \textit{Microsoft.AspNetCore.Mvc} i \texttt{GlobalExceptionHandler} oraz kontekst bazy danych. Wszystkie cztery serwisy wykonujące logikę biznesową i walidujące dane wejściowe rejestrowane są przez odpowiadające im interfejsy z ograniczonym czasem życia \textit{Scoped}. Zapewnia to utworzenie dokładnie jednej wspólnej instancji kontekstu bazy danych i serwisów w ramach pojedynczego żądania HTTP, jak również ich automatyczne zwolnienie po wysłaniu odpowiedzi. Konfigurację zależności przedstawiono na listingu~\ref{lst:program-di}.
+Głównym plikiem startowym i konfiguracyjnym aplikacji serwerowej jest plik \texttt{Program.cs}. W pierwszym etapie uruchamiania konfigurowany jest wbudowany kontener wstrzykiwania zależności. Rejestrowane są w nim kontrolery API, dokumentacja \textit{Swagger}, opcja wymuszająca zapis adresów URL małymi literami, mechanizm mapowania błędów na odpowiedzi HTTP oparty na klasie \texttt{ProblemDetails} z biblioteki \textit{Microsoft.AspNetCore.Mvc} i \texttt{GlobalExceptionHandler} oraz kontekst bazy danych. Wszystkie cztery serwisy wykonujące logikę biznesową i walidujące dane wejściowe rejestrowane są przez odpowiadające im interfejsy z ograniczonym czasem życia \textit{Scoped}. Zapewnia to utworzenie dokładnie jednej wspólnej instancji kontekstu bazy danych i serwisów w ramach pojedynczego żądania HTTP, jak również ich automatyczne zwolnienie po wysłaniu odpowiedzi. Konfigurację zależności przedstawiono w listingu~\ref{lst:program-di}.
 
 \begin{lstlisting}[caption={Fragment rejestracji usług w pliku \texttt{Program.cs}}, label={lst:program-di}]
 builder.Services.AddDbContext<CalendarDbContext>(options =>
@@ -918,6 +919,71 @@ Klasa \texttt{DaySummary} odpowiada za przygotowanie posortowanej i ograniczonej
 
 \subsection{Komunikacja i synchronizacja stanu}
 \label{sec:klient-wiadomosci}
+W aplikacji wielooknowej opartej na wzorcu MVVM poszczególne klasy ViewModel nie utrzymują bezpośrednich referencji do siebie nawzajem, aby ograniczyć zależności między oknami i ułatwić testowanie logiki prezentacji w izolacji od pozostałych klas. Wszystkie okna oprócz głównego otwierane są przez \texttt{WindowService} jako modalne, co jest opisane w podrozdziale~\ref{sec:klient-serwisy}. Nie eliminuje to jednak konieczności synchronizacji stanu między nimi -- na przykład przy dodaniu dyżuru w oknie szczegółów dnia wymagane jest zaktualizowanie podsumowań zmienionych dni na siatce kalendarza, miesięcznej sumy godzin pracy danego pracownika oraz ogólnych statystyk wypełnienia grafiku w aktywnym w tle oknie głównym. Do tego celu wykorzystano mechanizm rozgłaszania komunikatów z klasy \texttt{WeakReferenceMessenger}~\cite{microsoft-mvvm-messenger}. Jest ona rejestrowana w \texttt{Bootstrapper}, co jest widoczne w listingu~\ref{lst:client-bootstrapper}, jako pojedyncza współdzielona instancja. Zastosowanie słabych referencji chroni przed wyciekami pamięci, natomiast wywołanie \texttt{UnregisterAll} przy zamykaniu okna w metodzie \texttt{Dispose} natychmiast kończy subskrypcję komunikatów.
+
+Wszystkie komunikaty oraz klasa pomocnicza \texttt{MessengerExtensions} znajdują się w podkatalogu \texttt{Messages}. Zestawienie pięciu zdefiniowanych komunikatów z przenoszonymi przez nie danymi oraz ich nadawcami i odbiorcami przedstawiono w tabeli~\ref{tab:client-messages}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Zestawienie komunikatów synchronizujących stan między klasami ViewModel}
+  \label{tab:client-messages}
+  \footnotesize
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.43\textwidth} @{}}
+    \toprule
+    Komunikat & Przenoszone dane & Nadawca i~odbiorcy \\
+    \midrule
+    \texttt{EmployeeCreatedMessage} & \texttt{Employee} & \textbf{Nadawca:} \texttt{EmployeeDetailsViewModel}\newline\textbf{Odbiorca:} \texttt{MainViewModel} \\[4pt]
+    \texttt{EmployeeUpdatedMessage} & \texttt{EmployeeId} & \textbf{Nadawca:} \texttt{EmployeeDetailsViewModel}\newline\textbf{Odbiorca:} \texttt{MainViewModel} \\[4pt]
+    \texttt{WorkSlotCreatedMessage} & \texttt{EmployeeId}, \texttt{Dates} & \textbf{Nadawca:} \texttt{DayDetailsViewModel}\newline\textbf{Odbiorcy:} \texttt{MainViewModel}, \texttt{EmployeeDetailsViewModel} \\[4pt]
+    \texttt{WorkSlotUpdatedMessage} & \texttt{EmployeeId}, \texttt{Date} & \textbf{Nadawca:} \texttt{EditWorkSlotViewModel}\newline\textbf{Odbiorcy:} \texttt{MainViewModel}, \texttt{DayDetailsViewModel}, \texttt{EmployeeDetailsViewModel} \\[4pt]
+    \texttt{WorkSlotDeletedMessage} & \texttt{WorkSlotId}, \texttt{EmployeeId}, \texttt{Date} & \textbf{Nadawca:} \texttt{ConfirmDeleteWorkSlotViewModel}\newline\textbf{Odbiorcy:} \texttt{MainViewModel}, \texttt{DayDetailsViewModel}, \texttt{EmployeeDetailsViewModel} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Każdy komunikat zdefiniowano jako zapieczętowany rekord, którego właściwości są dostępne wyłącznie do odczytu po utworzeniu obiektu. Zakres przesyłanych danych został ograniczony do informacji potrzebnych odbiorcom. Przykładowo \texttt{EmployeeCreatedMessage} przekazuje cały obiekt nowo utworzonego pracownika, a \texttt{EmployeeUpdatedMessage} zawiera wyłącznie jego identyfikator \texttt{EmployeeId}. W komunikatach dotyczących dyżurów daty są normalizowane przez odcięcie części godzinowej za pomocą \texttt{Date.Date}, a konstruktor \texttt{WorkSlotCreatedMessage} usuwa także ewentualne powtarzające się daty metodą \texttt{Distinct}. Dodatkowo identyfikator \texttt{WorkSlotId} w \texttt{WorkSlotDeletedMessage} pozwala na usunięcie wskazanego dyżuru bezpośrednio z lokalnej kolekcji w \texttt{DayDetailsViewModel} bez ponownego pobierania wszystkich dyżurów dnia z serwera.
+
+Standardowa metoda rejestracji komunikatów \texttt{IMessenger.Register} wymaga przekazania metod niezwracających wartości, oznaczonych jako \texttt{void}, i nie obsługuje bezpośrednio operacji asynchronicznych zwracających \texttt{Task}, natomiast odbiorcy komunikatów w aplikacji wywołują asynchroniczne metody serwisów aplikacji klienckiej. Zastosowanie \texttt{async/await} bezpośrednio przy rejestracji wymuszałoby użycie konstrukcji \texttt{async void}, w której nieobsłużony wyjątek przerwałby działanie aplikacji klienckiej. Problem ten został rozwiązany przez metodę rozszerzającą \texttt{RegisterSafeAsync} w statycznej klasie \texttt{MessengerExtensions}, co jest widoczne w listingu~\ref{lst:client-messenger-extensions}. Rejestruje ona wywołanie prywatnej metody \texttt{ExecuteSafelyAsync}, która po odebraniu komunikatu uruchamia docelową operację asynchroniczną w bloku \texttt{try/catch} i zapisuje ewentualne błędy w strumieniu diagnostycznym \texttt{Debug.WriteLine}.
+
+\begin{lstlisting}[float=htbp, caption={Bezpieczna rejestracja asynchronicznych metod obsługi komunikatów w~klasie \texttt{MessengerExtensions}}, label={lst:client-messenger-extensions}]
+internal static class MessengerExtensions
+{
+    public static void RegisterSafeAsync<TMessage>(
+        this IMessenger messenger,
+        object recipient,
+        Func<TMessage, Task> handler)
+        where TMessage : class
+    {
+        messenger.Register<TMessage>(recipient, (_, message) =>
+            _ = ExecuteSafelyAsync(handler, message));
+    }
+
+    private static async Task ExecuteSafelyAsync<TMessage>(
+        Func<TMessage, Task> handler,
+        TMessage message)
+    {
+        try
+        {
+            await handler(message);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(
+                $"Error handling {typeof(TMessage).Name}: {ex.Message}");
+        }
+    }
+}
+\end{lstlisting}
+
+Diagram sekwencji przedstawiający komunikację między komponentami warstwy logiki prezentacji -- od zapisu nowych dyżurów w oknie szczegółów dnia, przez wywołanie serwera API i wysłanie komunikatu \texttt{WorkSlotCreatedMessage}, aż po równoległą synchronizację stanu okna głównego -- zamieszczono na rysunku~\ref{fig:client-sync-sequence}. Dla zachowania czytelności serwer \texttt{StaffCalendar.Api} przedstawiono jako pojedynczy komponent zewnętrzny, a po stronie klienta pominięto pośredniczące serwisy klienckie HTTP -- opisane dokładniej w podrozdziale~\ref{sec:klient-serwisy} -- jak również wyczyszczenie wybranych danych w formularzu i przerysowanie osi czasu w oknie szczegółów dnia za pomocą metod \texttt{Reset} i \texttt{LoadWorkSlots}.
+
+\begin{sidewaysfigure}
+  \centering
+  \includegraphics[width=\textwidth]{images/client-sync-sequence.pdf}
+  \caption{Diagram sekwencji dodawania dyżurów i~synchronizacji stanu okna głównego}
+  \label{fig:client-sync-sequence}
+\end{sidewaysfigure}
+
 
 \section{Konwertery wartości i zachowania XAML}
 %prosty schemat przepływu danych
